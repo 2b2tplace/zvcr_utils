@@ -1,9 +1,9 @@
 #pragma once
 
 #include <memory>
-#include <unordered_map>
 #include <list>
 #include <mutex>
+#include <absl/container/flat_hash_map.h>
 
 namespace zvcr {
 
@@ -53,11 +53,11 @@ namespace zvcr {
 
     private:
         struct Node {
-            std::list<Key>::iterator it;
+            typename std::list<Key>::iterator it;
             Ptr value;
         };
 
-        auto touch(const std::unordered_map<Key, Node, KeyHash>::iterator it) -> void {
+        auto touch(const absl::flat_hash_map<Key, Node, KeyHash>::iterator it) -> void {
             list.erase(it->second.it);
             list.push_front(it->first);
             it->second.it = list.begin();
@@ -66,7 +66,7 @@ namespace zvcr {
         size_t capacity_;
         mutable std::mutex mutex;
         std::list<Key> list;
-        std::unordered_map<Key, Node, KeyHash> map;
+        absl::flat_hash_map<Key, Node, KeyHash> map;
     };
 
 }

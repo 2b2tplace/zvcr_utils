@@ -1,7 +1,8 @@
 #pragma once
 
 #include <zvcr_utils/cli/arguments/argument_base.hpp>
-#include <zvcr_utils/scanning/region_iterator.hpp>
+#include <zvcr_utils/region/region_iterator.hpp>
+#include <zvcr/dimension.hpp>
 
 namespace zvcr {
 
@@ -27,7 +28,11 @@ namespace zvcr {
 
         [[nodiscard]]
         auto parseAsSource(const ArgumentParser &parser, const std::vector<fs::path> &rootDirs,
-                           std::string_view extension) const -> ResultMessage<std::unique_ptr<RegionSource>>;
+                           const fs::path &dimensionDir, std::string_view extension) const -> ResultMessage<std::unique_ptr<RegionSource>>;
+
+        [[nodiscard]]
+        auto parseAsSource(const ArgumentParser &parser, const std::vector<fs::path> &rootDirs,
+                           DimensionType dimensionType, std::string_view extension) const -> ResultMessage<std::unique_ptr<RegionSource>>;
 
         [[nodiscard]]
         static auto create() -> RegionSourceArgument;

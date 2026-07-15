@@ -8,8 +8,8 @@
 namespace zvcr {
 
     struct RegionCoordinates {
-        int rx;
-        int rz;
+        int32_t rx;
+        int32_t rz;
 
         auto operator==(const RegionCoordinates& other) const noexcept -> bool {
             return rx == other.rx && rz == other.rz;
@@ -21,13 +21,23 @@ namespace zvcr {
     };
 
     struct Rect {
-        int minX;
-        int minZ;
-        int maxX;
-        int maxZ;
+        int32_t minX;
+        int32_t minZ;
+        int32_t maxX;
+        int32_t maxZ;
 
         [[nodiscard]]
-        auto getArea() const -> uint64_t {
+        auto width() const -> int32_t {
+            return maxX - minX;
+        }
+
+        [[nodiscard]]
+        auto height() const -> int32_t {
+            return maxZ - minZ;
+        }
+
+        [[nodiscard]]
+        auto area() const -> uint64_t {
             return (maxX - minX) * (maxZ - minZ);
         }
 
@@ -92,13 +102,14 @@ namespace zvcr {
 
     class RegionRectIterator final : public RegionIterator {
         Rect scanRect{};
-        int rx{};
-        int rz{};
+        int32_t rx{};
+        int32_t rz{};
+        bool isEnd{true};
 
     public:
         RegionRectIterator() = default;
 
-        explicit RegionRectIterator(const Rect &scanRect, int rx, int rz);
+        explicit RegionRectIterator(const Rect &scanRect, int32_t rx, int32_t rz);
 
         [[nodiscard]]
         auto operator*() const -> RegionCoordinates override;

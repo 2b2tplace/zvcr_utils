@@ -22,6 +22,9 @@ namespace zvcr {
     }
 
     auto formatDuration(std::chrono::seconds secs) -> std::string {
+        const auto d = std::chrono::duration_cast<std::chrono::days>(secs);
+        secs -= d;
+
         const auto h = std::chrono::duration_cast<std::chrono::hours>(secs);
         secs -= h;
 
@@ -29,9 +32,11 @@ namespace zvcr {
         secs -= m;
 
         std::ostringstream oss;
-        if (h.count() > 0)
+        if (d.count() > 0)
+            oss << d.count() << "d ";
+        if (h.count() > 0 || d.count() > 0)
             oss << h.count() << "h ";
-        if (m.count() > 0 || h.count() > 0)
+        if (m.count() > 0 || h.count() > 0 || d.count() > 0)
             oss << m.count() << "m ";
         oss << secs.count() << "s";
 

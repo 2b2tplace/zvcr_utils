@@ -5,6 +5,7 @@
 #include <zvcr_utils/cli/commands/import_command.hpp>
 #include <zvcr_utils/cli/commands/export_command.hpp>
 #include <zvcr_utils/cli/commands/level_dat_command.hpp>
+#include <zvcr_utils/cli/commands/render_command.hpp>
 
 namespace zvcr {
 
@@ -15,6 +16,7 @@ namespace zvcr {
         commands.push_back(std::make_unique<ImportCommand>());
         commands.push_back(std::make_unique<ExportCommand>());
         commands.push_back(std::make_unique<LevelDatCommand>());
+        commands.push_back(std::make_unique<RenderCommand>());
     }
 
     CommandLine::CommandLine(const int argc, const char **argv, const bool enableLogPrefix): CommandLine(argc, argv, std::cout, enableLogPrefix) {}
@@ -52,10 +54,9 @@ namespace zvcr {
             }
             return true;
         }
-        if (!parser.arguments.empty()) {
+        if (!parser.arguments.empty())
             log<mc::WARN>("Invalid command usage, arguments were ignored.");
-            return true;
-        }
+
         log<mc::INFO>("Use `{} -help` to see all available commands.", COMMAND);
         return true;
     }

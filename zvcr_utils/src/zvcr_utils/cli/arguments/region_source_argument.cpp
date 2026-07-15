@@ -44,7 +44,7 @@ namespace zvcr {
     }
 
     auto RegionSourceArgument::parseAsSource(const ArgumentParser &parser, const std::vector<fs::path> &rootDirs,
-                                             const std::string_view extension) const -> ResultMessage<std::unique_ptr<RegionSource>> {
+                                             const fs::path &dimensionDir, const std::string_view extension) const -> ResultMessage<std::unique_ptr<RegionSource>> {
         const auto parsed = TRY(parseAll(parser));
         if (!parsed.empty())
             return std::make_unique<RegionRectVector>(parsed);
@@ -52,7 +52,18 @@ namespace zvcr {
         if (rootDirs.empty())
             return ERR("No region source paths were provided.");
 
-        return std::make_unique<RegionMultiDirectory>(rootDirs, extension);
+        std::vector<fs::path> dimensionDirs;
+        dimensionDirs.reserve(rootDirs.size());
+
+        for (const auto &dir : rootDirs)
+            dimensionDirs.emplace_back(dir / dimensionDir);
+
+        return std::make_unique<RegionMultiDirectory>(dimensionDirs, extension);
+    }
+
+    auto RegionSourceArgument::parseAsSource(const ArgumentParser &parser, const std::vector<fs::path> &rootDirs,
+                                             const DimensionType dimensionType, const std::string_view extension) const -> ResultMessage<std::unique_ptr<RegionSource> > {
+        return parseAsSource(parser, rootDirs, dimensionName(dimensionType), extension);
     }
 
     auto RegionSourceArgument::create() -> RegionSourceArgument {

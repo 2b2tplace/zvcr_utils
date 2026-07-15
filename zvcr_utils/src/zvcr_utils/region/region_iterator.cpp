@@ -1,4 +1,4 @@
-#include <zvcr_utils/scanning/region_iterator.hpp>
+#include <zvcr_utils/region/region_iterator.hpp>
 #include <charconv>
 
 namespace zvcr {
@@ -17,8 +17,8 @@ namespace zvcr {
         return impl->operator==(*other.impl);
     }
 
-    RegionRectIterator::RegionRectIterator(const Rect &scanRect, const int rx, const int rz):
-        scanRect(scanRect), rx(rx), rz(rz) {}
+    RegionRectIterator::RegionRectIterator(const Rect &scanRect, const int32_t rx, const int32_t rz):
+        scanRect(scanRect), rx(rx), rz(rz), isEnd(false) {}
 
     auto RegionRectIterator::operator*() const -> RegionCoordinates {
         return RegionCoordinates { rx, rz };
@@ -34,7 +34,9 @@ namespace zvcr {
 
     auto RegionRectIterator::operator==(const RegionIterator &other) const -> bool {
         const auto *o = dynamic_cast<const RegionRectIterator*>(&other);
-        return o && rz == o->rz && rx == o->rx;
+        if (!o) return false;
+        if (isEnd || o->isEnd) return isEnd == o->isEnd;
+        return rz == o->rz && rx == o->rx;
     }
 
     RegionVectorIterator::RegionVectorIterator(const std::vector<RegionCoordinates> *vector, const size_t index):
@@ -66,7 +68,7 @@ namespace zvcr {
         }
         const auto &rect = vector->at(index);
         currentRectIterator = RegionRectIterator{rect, rect.minX, rect.minZ};
-        currentRectIteratorEnd = RegionRectIterator{rect, rect.minX, rect.maxZ};
+        currentRectIteratorEnd = RegionRectIterator{rect, rect.maxX, rect.minZ};
         ++index;
         return true;
     }
@@ -87,9 +89,9 @@ namespace zvcr {
     }
 
     RegionDirectIterator::RegionDirectIterator(const fs::path &rootDir, std::string extension, const bool isEnd):
-        rootDir(rootDir), extension(std::move(extension)),
-        it(isEnd || !fs::is_directory(rootDir) ? fs::recursive_directory_iterator{} : fs::recursive_directory_iterator(rootDir)),
-        atEnd(isEnd || !fs::is_directory(rootDir)) {
+        atEnd(isEnd || !fs::is_directory(rootDir)), rootDir(rootDir),
+        extension(std::move(extension)),
+        it(isEnd || !fs::is_directory(rootDir) ? fs::recursive_directory_iterator{} : fs::recursive_directory_iterator(rootDir)) {
         if (!atEnd)
             advanceToNextValid();
     }
@@ -243,7 +245,7 @@ namespace zvcr {
 
     RegionRectVector::RegionRectVector(const std::vector<Rect> &vector): vector(vector) {
         for (const auto &rect : vector)
-            size_ += rect.getArea();
+            size_ += rect.area();
     }
 
     auto RegionRectVector::begin() const -> WrappedRegionIterator {
@@ -309,6 +311,6 @@ namespace zvcr {
     }
 
     auto RegionGrid::size() const -> size_t {
-        return scanRect.getArea();
+        return scanRect.area();
     }
 }

@@ -17,6 +17,7 @@ namespace zvcr {
         result::Option<std::string> description;
         bool variadic{};
         bool displayAsOptional{};
+        bool alwaysDisplayDefault{};
     };
 
     template<typename T>
@@ -51,7 +52,7 @@ namespace zvcr {
                 return explanation;
 
             if constexpr (Eq<T>::value) {
-                if (*options.defaultValue == T{})
+                if (!options.alwaysDisplayDefault && *options.defaultValue == T{})
                     return fmt::format("[{}]", explanation);
             }
             return fmt::format("[{}] (defaults to {})", explanation, stringify(*options.defaultValue));

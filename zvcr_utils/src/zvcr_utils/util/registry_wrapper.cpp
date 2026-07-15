@@ -8,6 +8,14 @@ namespace zvcr {
 
         water = mc.blockType("water");
         lava  = mc.blockType("lava");
+
+        plains = mc.biomeType("plains");
+
+        for (const auto &[name, state] : mc.blocks.blockStateByName) {
+            // glass, tinted glass, stained glass, glass panes
+            if (name.contains("glass"))
+                glassTypes.emplace(state);
+        }
     }
 
     bool RegistryWrapper::isAir(const mc::BlockState state) const {
@@ -16,6 +24,10 @@ namespace zvcr {
 
     bool RegistryWrapper::isLiquid(const mc::BlockState state) const {
         return state == water || state == lava;
+    }
+
+    bool RegistryWrapper::isGlass(const mc::BlockState state) const {
+        return glassTypes.contains(state);
     }
 
     auto loadRegistryWrappers(const std::filesystem::path &parentDirectory) -> ErrorMessage {

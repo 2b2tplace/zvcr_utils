@@ -16,6 +16,10 @@ namespace zvcr {
         mc::BlockType water;
         mc::BlockType lava;
 
+        mc::BiomeType plains;
+
+        absl::flat_hash_set<mc::BlockState> glassTypes;
+
         void load();
 
         [[nodiscard]]
@@ -23,6 +27,9 @@ namespace zvcr {
 
         [[nodiscard]]
         bool isLiquid(mc::BlockState state) const;
+
+        [[nodiscard]]
+        bool isGlass(mc::BlockState state) const;
     };
 
     inline auto REGISTRY_WRAPPERS = absl::flat_hash_map<mc::SupportedMinecraftVersion, RegistryWrapper>{};

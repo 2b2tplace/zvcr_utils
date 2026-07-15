@@ -16,7 +16,7 @@ namespace zvcr {
         DimensionArgument dimensionArg = argument(DimensionArgument::create());
         FilepathArgument inArg = argument(FilepathArgument{{
             .name = "in",
-            .valueMock = "zvcr-files",
+            .valueMock = "zvcr-directories",
             .variadic = true
         }});
         FilepathArgument outArg = argument(FilepathArgument{{

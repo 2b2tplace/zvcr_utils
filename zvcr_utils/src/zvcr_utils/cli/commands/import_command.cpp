@@ -18,10 +18,13 @@ namespace zvcr {
 
         const auto dimensionType = TRY(dimensionArg.get(args));
         const auto &sourcePaths = TRY(inArg.parseAll(args));
-        auto sourcesResult = inputsArg.parseAsSource(args, sourcePaths, "mca");
+
+        auto sourcesResult = inputsArg.parseAsSource(args, sourcePaths, mc::getDimensionRegionDirectory(static_cast<mc::DimensionType>(dimensionType)), "mca");
         if (!sourcesResult) return ERR(sourcesResult.error());
 
         const auto &sources = **sourcesResult;
+        if (sources.size() == 0) return ERR("No sources were found in the provided area / source directory.");
+
         const auto &outPath = TRY(outArg.get(args));
         const auto threads = TRY(threadsArg.get(args));
         const auto overrideEpoch = TRY(overrideEpochArg.parse(args));
@@ -63,7 +66,10 @@ namespace zvcr {
                         }
                         found = true;
                         File file{.protocolVersion = static_cast<uint16_t>(registry.mc.protocolVersion()), .dimensionType = dimensionType};
-                        createZVCRRegion(registry.mc, dimensionType, region, file.region, overrideEpoch);
+                        if (const auto result = createZVCRRegion(registry.mc, dimensionType, region, file.region, overrideEpoch); !result) {
+                            cli.log<mc::ERROR>("\nFailed to import mca region file: {}", result.error());
+                            continue;
+                        }
                         writeFileSafelyLog(cli.logger, file, outPath, location, backupExisting, zstdLevel, zstdThreads);
                     }
                     progress.increment();
