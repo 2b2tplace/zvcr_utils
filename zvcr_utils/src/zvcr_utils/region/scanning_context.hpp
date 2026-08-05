@@ -127,7 +127,7 @@ namespace zvcr {
             if (progress)
                 initializeProgress(source, *progress);
 
-            for (const auto[rx, rz] : source) {
+            for (const auto [rx, rz] : source) {
                 pool.enqueue([this, rx, rz, function, progress] {
                     scanRegion(rx, rz, function);
                     if (progress)
@@ -141,7 +141,7 @@ namespace zvcr {
             if (progress)
                 initializeProgress(source, *progress);
 
-            for (const auto[rx, rz] : source) {
+            for (const auto [rx, rz] : source) {
                 scanRegion(rx, rz, function);
                 if (progress)
                     progress->current += SEGMENTS_PER_REGION;
