@@ -11,7 +11,7 @@ include(FetchContent)
 
 FetchContent_Declare(zvcr
         GIT_REPOSITORY https://github.com/2b2tplace/zvcr.git
-        GIT_TAG        1.0.0.2
+        GIT_TAG        1.0.0.3
         GIT_PROGRESS TRUE
         GIT_SHALLOW TRUE
 )
