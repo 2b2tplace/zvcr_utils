@@ -38,9 +38,13 @@ namespace zvcr {
         std::fill_n(bar.begin(), fill, '=');
         if (fill > 0 && fill < width) bar[fill] = '>';
 
-        logger.logInline<L>(false, "[{}] {:.2f}% ({} / {}); Elapsed: {}, Remaining: {}",
+        const auto ratePerSecond = 1000.0 * static_cast<double>(progress.current.load())
+                                  / static_cast<double>(std::chrono::duration_cast<std::chrono::milliseconds>(progress.elapsed()).count());
+
+        logger.logInline<L>(false, "[{}] {:.2f}% ({} / {}) [{:.3f} per second]; Elapsed: {}, Remaining: {}",
             bar, progress.percentage() * 100,
             progress.current.load(), progress.total,
+            ratePerSecond,
             formatDuration(std::chrono::duration_cast<std::chrono::seconds>(progress.elapsed())),
             formatRemainingETA(progress)
         );
