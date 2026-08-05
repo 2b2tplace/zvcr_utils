@@ -13,9 +13,15 @@ namespace zvcr {
 
     template<typename T>
     struct GenericArgument final : Argument<T> {
+        result::Option<T> min{};
+        result::Option<T> max{};
+
         static_assert(Streamable<T>::value, "Unsupported type");
 
         explicit GenericArgument(ArgumentOptions<T> options): Argument<T>(std::move(options)) {}
+
+        explicit GenericArgument(ArgumentOptions<T> options, const result::Option<T> &min,
+                                 const result::Option<T> &max): Argument<T>(std::move(options)), min(min), max(max) {}
 
         explicit GenericArgument(const Argument<T> &other): Argument<T>(other) {}
 
@@ -41,6 +47,13 @@ namespace zvcr {
                 T t{};
                 std::istringstream iss{val};
                 iss >> t;
+
+                if (min && t < *min)
+                    return ERR(fmt::format("Parameter '{}' out of range: Minimum value = {}, got {} < {}", this->options.name, *min, t, *min));
+
+                if (max && t > *max)
+                    return ERR(fmt::format("Parameter '{}' out of range: Maximum value = {}, got {} > {}", this->options.name, *max, t, *max));
+
                 result.push_back(t);
             }
             return result;
