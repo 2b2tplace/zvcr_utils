@@ -1,4 +1,6 @@
-#include <zvcr_utils/scanning/scanning_cache.hpp>
+#include <zvcr_utils/region/scanning_cache.hpp>
+#include <zvcr_utils/util/registry_wrapper.hpp>
+#include <zvcr_utils/util/math.hpp>
 
 namespace zvcr {
     auto getSegmentID(const int absX, const int absZ) -> SegmentID {
@@ -16,9 +18,11 @@ namespace zvcr {
     auto SegmentCache::blockSection(const size_t index) const -> const UnpackedView<SECTION_SIZE_BLOCKS>& {
         std::call_once(flagsBlocks.at(index), [&] {
             const auto snapshot = packed->blockSections.sections.at(index).snapshotFrom(epoch);
-            if (!snapshot) return;
-
-            unpackedBlocks.at(index).emplace(static_cast<uint8_t>(SEGMENT_SIDELENGTH_BLOCKS), *snapshot);
+            if (!snapshot) {
+                unpackedBlocks.at(index) = std::make_shared<UnpackedView<SECTION_SIZE_BLOCKS>>(static_cast<uint8_t>(SEGMENT_SIDELENGTH_BLOCKS));
+                return;
+            }
+            unpackedBlocks.at(index) = std::make_shared<UnpackedView<SECTION_SIZE_BLOCKS>>(static_cast<uint8_t>(SEGMENT_SIDELENGTH_BLOCKS), *snapshot);
         });
         return *unpackedBlocks.at(index);
     }
@@ -26,11 +30,55 @@ namespace zvcr {
     auto SegmentCache::biomeSection(const size_t index) const -> const UnpackedView<SECTION_SIZE_BIOMES>& {
         std::call_once(flagsBiomes.at(index), [&] {
             const auto snapshot = packed->biomeSections.sections.at(index).snapshotFrom(epoch);
-            if (!snapshot) return;
-
-            unpackedBiomes.at(index).emplace(static_cast<uint8_t>(SEGMENT_SIDELENGTH_BIOMES), *snapshot);
+            if (!snapshot) {
+                unpackedBiomes.at(index) = std::make_shared<UnpackedView<SECTION_SIZE_BIOMES>>(static_cast<uint8_t>(SEGMENT_SIDELENGTH_BIOMES));
+                return;
+            }
+            unpackedBiomes.at(index) = std::make_shared<UnpackedView<SECTION_SIZE_BIOMES>>(static_cast<uint8_t>(SEGMENT_SIDELENGTH_BIOMES), *snapshot);
         });
         return *unpackedBiomes.at(index);
+    }
+
+    auto SegmentCache::view() const -> SegmentView {
+        return SegmentView {
+            .dimensionType = dimensionType,
+            .protocolVersion = protocolVersion,
+            .sectionCount = packed->sectionCount,
+            .epoch = epoch
+        };
+    }
+
+    auto SegmentCache::packedGetterBlocks() const -> PackedGetter<SECTION_SIZE_BLOCKS> {
+        return [this](const size_t i) -> const PackedDeltaData<SECTION_SIZE_BLOCKS>& {
+            return packed->blockSections.sections.at(i);
+        };
+    }
+
+    auto SegmentCache::packedGetterBiomes() const -> PackedGetter<SECTION_SIZE_BIOMES> {
+        return [this](const size_t i) -> const PackedDeltaData<SECTION_SIZE_BIOMES>& {
+            return packed->biomeSections.sections.at(i);
+        };
+    }
+
+    auto SegmentCache::unpackedGetterBlocks() const -> UnpackedGetter<SECTION_SIZE_BLOCKS> {
+        return [this](const size_t i) -> const UnpackedView<SECTION_SIZE_BLOCKS>& {
+            return blockSection(i);
+        };
+    }
+
+    auto SegmentCache::unpackedGetterBiomes() const -> UnpackedGetter<SECTION_SIZE_BIOMES> {
+        return [this](const size_t i) -> const UnpackedView<SECTION_SIZE_BIOMES>& {
+            return biomeSection(i);
+        };
+    }
+
+    auto SegmentCache::heightmap(const HeightmapType type, const bool excludeLiquids, const bool excludeGlass) const -> const Heightmap& {
+        const auto index = static_cast<size_t>(type) + static_cast<size_t>(excludeLiquids) * (static_cast<size_t>(excludeGlass) + 1) * static_cast<size_t>(HEIGHTMAP_COUNT);
+        std::call_once(flagsHeightmaps.at(index), [&] {
+            unpackedHeightmaps.at(index) = std::make_shared<Heightmap>(SIDELENGTH, NO_VALUE);
+            buildHeightmap(type, excludeLiquids, excludeGlass, view(), packedGetterBlocks(), unpackedGetterBlocks(), unpackedHeightmaps.at(index).get());
+        });
+        return *unpackedHeightmaps.at(index);
     }
 
     auto ScanningParameters::getLocation(const int rx, const int rz) const -> RegionLocation {
@@ -45,6 +93,7 @@ namespace zvcr {
     }
 
     auto ScanningCache::CachedRegion::put(const int rx, const int rz, const time_t epoch) -> void {
+        segmentCache.reserve(SEGMENTS_PER_REGION);
         for (uint8_t sz = 0; sz < REGION_SIDELENGTH_SEGMENTS; sz++) {
             for (uint8_t sx = 0; sx < REGION_SIDELENGTH_SEGMENTS; sx++) {
                 const auto segmentID = getSegmentID(sx, sz, rx, rz);
@@ -53,9 +102,9 @@ namespace zvcr {
                 const auto &segment = region.get(sx, sz);
                 if (!segment) continue;
 
-                const auto protocolVersion = region.protocolVersion;
                 segmentCache[segmentID] = std::make_shared<SegmentCache>(
-                    protocolVersion,
+                    dimensionType,
+                    region.protocolVersion,
                     epoch,
                     segment
                 );
@@ -66,14 +115,13 @@ namespace zvcr {
     auto ScanningCache::load(const int rx, const int rz) -> std::shared_ptr<CachedRegion> {
         const auto location = parameters.getLocation(rx, rz);
         const auto regionID = location.toRegionID();
-        auto cached = regionCache.get(regionID);
 
-        if (cached != nullptr) return cached;
+        if (auto cached = regionCache.get(regionID); cached != nullptr) return cached;
 
         auto readResult = readFileAt(parameters.parentDirectory, location);
         if (!readResult.has_value()) return nullptr;
 
-        auto region = std::make_shared<CachedRegion>(std::move(readResult->region));
+        auto region = std::make_shared<CachedRegion>(parameters.dimensionType, std::move(readResult->region));
         region->put(rx, rz, parameters.epoch);
 
         regionCache.put(regionID, region);

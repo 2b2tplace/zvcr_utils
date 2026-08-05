@@ -1,8 +1,9 @@
 #pragma once
 
 #include <utility>
-#include <zvcr_utils/util/math.hpp>
 #include <zvcr_utils/util/lru_cache.hpp>
+#include <zvcr_utils/util/registry_wrapper.hpp>
+#include <zvcr_utils/region/heightmap.hpp>
 #include <zvcr/definitions.hpp>
 #include <zvcr/io/file_location.hpp>
 #include <zvcr/region/segment.hpp>
@@ -25,19 +26,34 @@ namespace zvcr {
     auto getSegmentID(int sx, int sz, int rx, int rz) -> SegmentID;
 
     struct SegmentCache {
-        uint16_t protocolVersion{};
-        time_t epoch{};
+        DimensionType dimensionType;
+        uint16_t protocolVersion;
+        time_t epoch;
         std::shared_ptr<Segment> packed;
 
-        mutable std::array<std::once_flag, MAX_SECTION_COUNT> flagsBlocks;
-        mutable std::array<std::once_flag, MAX_SECTION_COUNT> flagsBiomes;
+        auto view() const -> SegmentView;
 
-        mutable std::array<result::Option<UnpackedView<SECTION_SIZE_BLOCKS>>, MAX_SECTION_COUNT> unpackedBlocks;
-        mutable std::array<result::Option<UnpackedView<SECTION_SIZE_BIOMES>>, MAX_SECTION_COUNT> unpackedBiomes;
+        auto packedGetterBlocks() const -> PackedGetter<SECTION_SIZE_BLOCKS>;
+
+        auto packedGetterBiomes() const -> PackedGetter<SECTION_SIZE_BIOMES>;
+
+        auto unpackedGetterBlocks() const -> UnpackedGetter<SECTION_SIZE_BLOCKS>;
+
+        auto unpackedGetterBiomes() const -> UnpackedGetter<SECTION_SIZE_BIOMES>;
 
         auto blockSection(size_t index) const -> const UnpackedView<SECTION_SIZE_BLOCKS>&;
 
         auto biomeSection(size_t index) const -> const UnpackedView<SECTION_SIZE_BIOMES>&;
+
+        auto heightmap(HeightmapType type, bool excludeLiquids, bool excludeGlass) const -> const Heightmap&;
+
+        mutable std::array<std::once_flag, 4 * HEIGHTMAP_COUNT> flagsHeightmaps;
+        mutable std::array<std::once_flag, MAX_SECTION_COUNT> flagsBlocks;
+        mutable std::array<std::once_flag, MAX_SECTION_COUNT> flagsBiomes;
+
+        mutable std::array<std::shared_ptr<Heightmap>, 4 * HEIGHTMAP_COUNT> unpackedHeightmaps;
+        mutable std::array<std::shared_ptr<UnpackedView<SECTION_SIZE_BLOCKS>>, MAX_SECTION_COUNT> unpackedBlocks;
+        mutable std::array<std::shared_ptr<UnpackedView<SECTION_SIZE_BIOMES>>, MAX_SECTION_COUNT> unpackedBiomes;
     };
 
     using SharedSegment = std::shared_ptr<SegmentCache>;
@@ -46,8 +62,8 @@ namespace zvcr {
         fs::path parentDirectory;
         DimensionType dimensionType;
         time_t epoch{time(nullptr)};
-        size_t threads{std::thread::hardware_concurrency()};
-        size_t regionCacheCapacity{16};
+        size_t threads{std::thread::hardware_concurrency() / 2};
+        size_t regionCacheCapacity{32};
 
         [[nodiscard]]
         auto getLocation(int rx, int rz) const -> RegionLocation;
@@ -69,6 +85,7 @@ namespace zvcr {
     class ScanningCache {
     public:
         struct CachedRegion {
+            DimensionType dimensionType;
             Region region;
             absl::flat_hash_map<SegmentID, SharedSegment> segmentCache;
 

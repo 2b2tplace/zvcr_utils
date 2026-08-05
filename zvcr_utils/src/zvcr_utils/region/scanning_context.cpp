@@ -1,4 +1,4 @@
-#include <zvcr_utils/scanning/scanning_context.hpp>
+#include <zvcr_utils/region/scanning_context.hpp>
 #include <zvcr_utils/util/math.hpp>
 
 namespace zvcr {
@@ -33,29 +33,33 @@ namespace zvcr {
 
     auto getBlock(const AdjacentSegments &adj, int localX, const uint16_t y, int localZ) -> result::Option<SegmentAtom> {
         const auto &segment = getAdjacentSegmentOpt(adj, &localX, &localZ, SEGMENT_SIDELENGTH_BLOCKS);
-        if (!segment) return result::None;
+        if (!segment || y / SEGMENT_SIDELENGTH_BLOCKS > segment->packed->sectionCount) return result::None;
 
         return segment->blockSection(y / SEGMENT_SIDELENGTH_BLOCKS)
                 .voxel(localX, y % SEGMENT_SIDELENGTH_BLOCKS, localZ);
     }
 
-    auto getBiome(const AdjacentSegments &adj, int localX, const uint16_t y, int localZ) -> result::Option<SegmentAtom> {
+    auto getBiome(const AdjacentSegments &adj, int localX, uint16_t y, int localZ) -> result::Option<SegmentAtom> {
+        localX /= SEGMENT_SIDELENGTH_BIOMES;
+        localZ /= SEGMENT_SIDELENGTH_BIOMES;
+        y /= SEGMENT_SIDELENGTH_BIOMES;
+
         const auto &segment = getAdjacentSegmentOpt(adj, &localX, &localZ, SEGMENT_SIDELENGTH_BIOMES);
-        if (!segment) return result::None;
+        if (!segment || y / SEGMENT_SIDELENGTH_BIOMES > segment->packed->sectionCount) return result::None;
 
         return segment->biomeSection(y / SEGMENT_SIDELENGTH_BIOMES)
                 .voxel(localX, y % SEGMENT_SIDELENGTH_BIOMES, localZ);
     }
 
-    auto ScanningContext::applyScanFunction(const int sx, const int sz, const int rx, const int rz,
+    auto ScanningContext::applyScanFunction(const ScannedOrder order, const int sx, const int sz, const int rx, const int rz,
                                             const SegmentScanFunction &scanFunction) -> void {
         const auto segment = cache.get(sx, sz, rx, rz);
         if (!segment) return;
 
-        scanFunction(sx, sz, rx, rz, segment);
+        scanFunction(order, sx, sz, rx, rz, segment);
     }
 
-    auto ScanningContext::applyScanFunction(const int sx, const int sz, const int rx, const int rz,
+    auto ScanningContext::applyScanFunction(const ScannedOrder order, const int sx, const int sz, const int rx, const int rz,
                                             const AdjScanFunction &scanFunction) -> void {
         auto segment = cache.get(sx, sz, rx, rz);
         if (!segment) return;
@@ -71,6 +75,6 @@ namespace zvcr {
             cache.supply(sx,     sz + 1, rx, rz),
             cache.supply(sx + 1, sz + 1, rx, rz),
         };
-        scanFunction(sx, sz, rx, rz, segment, adj);
+        scanFunction(order, sx, sz, rx, rz, segment, adj);
     }
 }
