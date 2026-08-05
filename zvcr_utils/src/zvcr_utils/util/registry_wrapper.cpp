@@ -12,7 +12,7 @@ namespace zvcr {
         plains = mc.biomeType("plains");
 
         for (const auto &[name, state] : mc.blocks.blockStateByName) {
-            // glass, tined glass, stained glass, glass panes
+            // glass, tinted glass, stained glass, glass panes
             if (name.contains("glass"))
                 glassTypes.emplace(state);
         }
