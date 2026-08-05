@@ -11,6 +11,7 @@ namespace zvcr {
 
     auto FlagArgument::parseAll(const ArgumentParser &parser) const -> ResultMessage<std::vector<bool>> {
         if (parser.flag(options.name)) return std::vector{true};
+        if (parser.flag("no-" + options.name)) return std::vector{false};
 
         std::vector<bool> result;
         const auto [begin, end] = parser.parameterRange(options.name);
