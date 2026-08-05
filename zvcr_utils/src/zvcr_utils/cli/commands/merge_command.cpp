@@ -15,10 +15,10 @@ namespace zvcr {
 
         const auto dimensionType = TRY(dimensionArg.get(args));
         const auto &sourcePaths = TRY(inArg.parseAll(args));
-        auto sourcesResult = inputsArg.parseAsSource(args, sourcePaths, extension);
+        auto sourcesResult = inputsArg.parseAsSource(args, sourcePaths, dimensionType, extension);
         if (!sourcesResult) return ERR(sourcesResult.error());
 
-        const auto &sources = *sourcesResult->get();
+        const auto &sources = **sourcesResult;
         const auto &outPath = TRY(outArg.get(args));
         const auto threads = TRY(threadsArg.get(args));
         const auto backupExisting = TRY(backupExistingArg.get(args));
