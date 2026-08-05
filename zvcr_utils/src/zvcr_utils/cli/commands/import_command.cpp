@@ -19,7 +19,6 @@ namespace zvcr {
         const auto dimensionType = TRY(dimensionArg.get(args));
         const auto &sourcePaths = TRY(inArg.parseAll(args));
 
-        cli.log<mc::INFO>("{}", mc::getDimensionRegionDirectory(static_cast<mc::DimensionType>(dimensionType)).string());
         auto sourcesResult = inputsArg.parseAsSource(args, sourcePaths, mc::getDimensionRegionDirectory(static_cast<mc::DimensionType>(dimensionType)), "mca");
         if (!sourcesResult) return ERR(sourcesResult.error());
 
