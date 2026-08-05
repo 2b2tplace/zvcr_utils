@@ -27,7 +27,17 @@ namespace zvcr {
         int maxZ;
 
         [[nodiscard]]
-        auto getArea() const -> uint64_t {
+        auto width() const -> int {
+            return maxX - minX;
+        }
+
+        [[nodiscard]]
+        auto height() const -> int {
+            return maxZ - minZ;
+        }
+
+        [[nodiscard]]
+        auto area() const -> uint64_t {
             return (maxX - minX) * (maxZ - minZ);
         }
 

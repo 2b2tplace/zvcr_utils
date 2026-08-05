@@ -1,4 +1,4 @@
-#include <zvcr_utils/scanning/region_iterator.hpp>
+#include <zvcr_utils/region/region_iterator.hpp>
 #include <charconv>
 
 namespace zvcr {
@@ -66,7 +66,7 @@ namespace zvcr {
         }
         const auto &rect = vector->at(index);
         currentRectIterator = RegionRectIterator{rect, rect.minX, rect.minZ};
-        currentRectIteratorEnd = RegionRectIterator{rect, rect.minX, rect.maxZ};
+        currentRectIteratorEnd = RegionRectIterator{rect, rect.maxX, rect.minZ};
         ++index;
         return true;
     }
@@ -243,7 +243,7 @@ namespace zvcr {
 
     RegionRectVector::RegionRectVector(const std::vector<Rect> &vector): vector(vector) {
         for (const auto &rect : vector)
-            size_ += rect.getArea();
+            size_ += rect.area();
     }
 
     auto RegionRectVector::begin() const -> WrappedRegionIterator {
@@ -309,6 +309,6 @@ namespace zvcr {
     }
 
     auto RegionGrid::size() const -> size_t {
-        return scanRect.getArea();
+        return scanRect.area();
     }
 }
