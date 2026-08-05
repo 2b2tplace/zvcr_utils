@@ -18,9 +18,9 @@ namespace zvcr {
         return GenericArgument<size_t> {
             {
                 .name = "threads",
-                .defaultValue = static_cast<size_t>(std::thread::hardware_concurrency()),
+                .defaultValue = static_cast<size_t>(std::thread::hardware_concurrency() / 2),
                 .valueMock = "number of threads",
-                .description = "defaults to number of threads on this system"
+                .description = "defaults to number of cores on this system"
             }
         };
     }
