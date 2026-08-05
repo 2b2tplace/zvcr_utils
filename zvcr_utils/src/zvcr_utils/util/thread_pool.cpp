@@ -36,7 +36,7 @@ namespace zvcr {
 
     ThreadPool::ThreadPool(const size_t threads): ThreadPool(threads, 16384) {}
 
-    ThreadPool::ThreadPool(const size_t threads, const size_t maxQueueSize): slots(maxQueueSize), stop(false) {
+    ThreadPool::ThreadPool(const size_t threads, const size_t maxQueueSize): slots(static_cast<ssize_t>(maxQueueSize)), stop(false) {
         init(threads);
     }
 
