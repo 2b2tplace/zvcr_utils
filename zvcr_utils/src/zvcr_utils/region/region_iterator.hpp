@@ -104,6 +104,7 @@ namespace zvcr {
         Rect scanRect{};
         int rx{};
         int rz{};
+        bool isEnd{true};
 
     public:
         RegionRectIterator() = default;
