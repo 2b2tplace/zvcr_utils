@@ -252,18 +252,18 @@ namespace zvcr {
 
     auto skyY(const SegmentCache &segment, const uint8_t x, const uint8_t z, const bool excludeLiquids,
               const bool excludeGlass) -> uint16_t {
-        const auto yExcludeObsidian = segment.heightmap(HeightmapType::EXCLUDE_SKY, excludeLiquids, excludeGlass).pixel(x, z);
-        const auto hasOverlay = !transparent(yExcludeObsidian);
+        const auto yExcludeSky = segment.heightmap(HeightmapType::EXCLUDE_SKY, excludeLiquids, excludeGlass).pixel(x, z);
+        const auto hasOverlay = !transparent(yExcludeSky);
 
         return hasOverlay ? normalY(segment, x, z, excludeLiquids, excludeGlass) : TRANSPARENT_VALUE;
     }
 
     auto surfaceY(const SegmentCache &segment, const uint8_t x, const uint8_t z, const bool excludeLiquids,
                   const bool excludeGlass) -> uint16_t {
-        const auto yExcludeObsidian = segment.heightmap(HeightmapType::EXCLUDE_SKY, excludeLiquids, excludeGlass).pixel(x, z);
-        const auto hasOverlay = !transparent(yExcludeObsidian);
+        const auto yExcludeSky = segment.heightmap(HeightmapType::EXCLUDE_SKY, excludeLiquids, excludeGlass).pixel(x, z);
+        const auto hasOverlay = !transparent(yExcludeSky);
 
-        return hasOverlay ? yExcludeObsidian : normalY(segment, x, z, excludeLiquids, excludeGlass);
+        return hasOverlay ? yExcludeSky : normalY(segment, x, z, excludeLiquids, excludeGlass);
     }
 
     auto caveY(const SegmentCache &segment, const uint8_t x, const uint8_t z, const bool excludeLiquids,
