@@ -1,0 +1,180 @@
+#pragma once
+
+#include <zvcr_utils/cli/commands/command_base.hpp>
+#include <zvcr_utils/cli/arguments/filepath_argument.hpp>
+#include <zvcr_utils/cli/arguments/generic_argument.hpp>
+#include <zvcr_utils/cli/arguments/dimension_argument.hpp>
+#include <zvcr_utils/cli/arguments/region_source_argument.hpp>
+#include <zvcr_utils/cli/arguments/range_argument.hpp>
+#include <zvcr_utils/cli/arguments/color_argument.hpp>
+#include <zvcr_utils/cli/command_line.hpp>
+#include <zvcr_utils/cli/arguments/image_format_argument.hpp>
+#include <zvcr_utils/cli/arguments/flag_argument.hpp>
+#include <zvcr_utils/core/render.hpp>
+
+namespace zvcr {
+
+    [[nodiscard]]
+    auto createRenderer(bool tilingMode, DimensionType dimensionType,
+                        fs::path outPath, std::vector<RenderMode> renderModes,
+                        const RegionSource &sources) -> ResultMessage<Renderer>;
+
+    class RenderCommand final : public Command {
+    public:
+        RenderCommand(): Command("render", "Renders 2D views of zvcr files into images") {}
+
+        auto execute(const CommandLine &cli) -> ErrorMessage override;
+
+    private:
+        DimensionArgument dimensionArg = argument(DimensionArgument::create());
+        FilepathArgument inArg = argument(FilepathArgument{{
+            .name = "in",
+            .valueMock = "zvcr-directories",
+            .variadic = true
+        }});
+        RegionSourceArgument inputsArg = argument(RegionSourceArgument::create());
+
+        // TODO add other zoom levels after rendering base tiles
+        RangeArgument zoomLevelsArg = argument(RangeArgument{{
+            .name = "zoom-levels",
+            .defaultValue = Range{0, 10},
+            .description = "zoom levels to use for tiling mode; ignored when not using tiling mode",
+            .variadic = true
+        }});
+        FilepathArgument outArg = argument(FilepathArgument{{
+            .name = "out",
+            .valueMock = "output-directory"
+        }});
+        FlagArgument tilingModeArg = argument(FlagArgument{{
+            .name = "tiles",
+            .defaultValue = false,
+            .description = "output tiled mosaic images per zoom level instead of single rendered images",
+        }});
+        ImageFormatArgument imageFormatArg = argument(ImageFormatArgument{{
+            .name = "image-format",
+            .description = "file format of the output images; defaults to png for single images, webp for tile images",
+            .displayAsOptional = true
+        }});
+        TimestampArgument epochArg = argument(epochArgument());
+        GenericArgument<size_t> threadsArg = argument(threadsArgument());
+        FilepathArgument registriesArg = argument(FilepathArgument::registries());
+        FlagArgument biomeBlendingFoliageArg = argument(FlagArgument{{
+            .name = "biome-blending-foliage",
+            .defaultValue = false
+        }});
+        GenericArgument<uint8_t> biomeBlendRadiusFoliageArg = argument(GenericArgument<uint8_t>{{
+            .name = "biome-blend-radius-foliage",
+            .defaultValue = 1
+        }, 1, 16});
+        FlagArgument biomeBlendingWaterArg = argument(FlagArgument{{
+            .name = "biome-blending-water",
+            .defaultValue = false
+        }});
+        GenericArgument<uint8_t> biomeBlendRadiusWaterArg = argument(GenericArgument<uint8_t>{{
+            .name = "biome-blend-radius-water",
+            .defaultValue = 2
+        }, 1, 16});
+        FlagArgument transparentLiquidsArg = argument(FlagArgument{{
+            .name = "transparent-liquids",
+            .defaultValue = true
+        }});
+        GenericArgument<float> waterOpacityArg = argument(GenericArgument<float>{{
+            .name = "water-opacity",
+            .defaultValue = 0.75f,
+        }, 0.0f, 1.0f});
+        GenericArgument<float> lavaOpacityArg = argument(GenericArgument<float>{{
+            .name = "water-opacity",
+            .defaultValue = 0.9f,
+        }, 0.0f, 1.0f});
+        FlagArgument transparentGlassArg = argument(FlagArgument{{
+            .name = "transparent-glass",
+            .defaultValue = true
+        }});
+        GenericArgument<float> glassOpacityArg = argument(GenericArgument<float>{{
+            .name = "water-opacity",
+            .defaultValue = 0.25f,
+        }, 0.0f, 1.0f});
+        FlagArgument shadeArg = argument(FlagArgument{{
+            .name = "shade",
+            .defaultValue = true
+        }});
+        GenericArgument<float> lightSourceAngleDegreesArg = argument(GenericArgument<float>{{
+            .name = "light-source-angle",
+            .defaultValue = 90.0f,
+            .description = "measured in degrees; controls the shading/lighting direction",
+        }, 0.0f, 360.0f});
+        GenericArgument<float> shadingContrastArg = argument(GenericArgument<float>{{
+            .name = "shading-contrast",
+            .defaultValue = 0.25f,
+        }, 0.0f, 1.0f});
+        GenericArgument<float> shadingThresholdLowArg = argument(GenericArgument<float>{{
+            .name = "shading-threshold-low",
+            .defaultValue = 0.6f,
+            .description = "lighting multiplier for shadows"
+        }});
+        GenericArgument<float> shadingThresholdHighArg = argument(GenericArgument<float>{{
+            .name = "shading-threshold-high",
+            .defaultValue = 1.4f,
+            .description = "lighting multiplier for highlights"
+        }});
+        FlagArgument liquidNoiseArg = argument(FlagArgument{{
+            .name = "liquid-noise",
+            .defaultValue = false
+        }});
+        GenericArgument<float> liquidNoiseThresholdLowArg = argument(GenericArgument<float>{{
+            .name = "liquid-noise-threshold-low",
+            .defaultValue = 0.94f,
+            .description = "lighting multiplier for liquid noise (low)"
+        }});
+        GenericArgument<float> liquidNoiseThresholdHighArg = argument(GenericArgument<float>{{
+            .name = "liquid-noise-threshold-high",
+            .defaultValue = 1.06f,
+            .description = "lighting multiplier for liquid noise (high)"
+        }});
+        FlagArgument topDownArg = argument(FlagArgument{{
+            .name = "top-down",
+            .description = "renders the world from above into a single layer. defaults to true for single renders (overworld)",
+            .displayAsOptional = true
+        }});
+        FlagArgument skyArg = argument(FlagArgument{{
+            .name = "sky",
+            .description = "selectively renders the sky layer as an overlay with transparency. defaults to true for tiled images (overworld)",
+            .displayAsOptional = true
+        }});
+        FlagArgument surfaceArg = argument(FlagArgument{{
+            .name = "surface",
+            .description = "selectively renders the surface layer as a base image to overlay the sky on top of. defaults to true for tiled images (overworld & end)",
+            .displayAsOptional = true
+        }});
+        FlagArgument cavesArg = argument(FlagArgument{{
+            .name = "caves",
+            .description = "selectively renders the caves layer of the world underground. defaults to true for single renders and tiled images (nether)",
+            .displayAsOptional = true
+        }});
+        FlagArgument newChunksArg = argument(FlagArgument{{
+            .name = "new-chunks",
+            .description = "selectively renders a new chunks overlay layer. defaults to true for tiled images",
+            .displayAsOptional = true
+        }});
+        FlagArgument topDownHeightmapArg = argument(FlagArgument{{
+            .name = "top-down-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the top-down layer"
+        }});
+        FlagArgument skyHeightmapArg = argument(FlagArgument{{
+            .name = "sky-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the sky layer"
+        }});
+        FlagArgument surfaceHeightmapArg = argument(FlagArgument{{
+            .name = "surface-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the surface layer"
+        }});
+        FlagArgument cavesHeightmapArg = argument(FlagArgument{{
+            .name = "caves-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the caves layer"
+        }});
+    };
+}

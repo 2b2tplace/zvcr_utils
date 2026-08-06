@@ -1,0 +1,175 @@
+#include <zvcr_utils/cli/commands/render_command.hpp>
+#include <zvcr_utils/util/registry_wrapper.hpp>
+#include <zvcr_utils/core/render.hpp>
+#include <zvcr/io/file_type.hpp>
+
+namespace zvcr {
+
+    auto createRenderer(const bool tilingMode, const DimensionType dimensionType,
+                        fs::path outPath, std::vector<RenderMode> renderModes,
+                        const RegionSource &sources) -> ResultMessage<Renderer> {
+        if (tilingMode) return Renderer::tiling(dimensionType, std::move(outPath), std::move(renderModes));
+
+        Rect rect{
+            .minX = INT_MAX,
+            .minZ = INT_MAX,
+            .maxX = INT_MIN,
+            .maxZ = INT_MIN
+        };
+        for (const auto [rx, rz] : sources) {
+            if (rx < rect.minX) rect.minX = rx;
+            if (rz < rect.minZ) rect.minZ = rz;
+            if (rx > rect.maxX) rect.maxX = rx;
+            if (rz > rect.maxZ) rect.maxZ = rz;
+        }
+        ++rect.maxX;
+        ++rect.maxZ;
+
+        auto rendererResult = Renderer::single(rect, dimensionType, std::move(outPath), std::move(renderModes));
+        if (!rendererResult)
+            return ERR(fmt::format("Unable to create single rendered image: {}", rendererResult.error()));
+
+        return *rendererResult;
+    }
+
+    auto RenderCommand::execute(const CommandLine &cli) -> ErrorMessage {
+        const auto &args = cli.parser;
+
+        const auto &registriesPath = TRY(registriesArg.get(args));
+        TRY(loadRegistryWrappers(registriesPath));
+
+        const auto dimensionType = TRY(dimensionArg.get(args));
+        const auto &sourcePaths = TRY(inArg.parseAll(args));
+        auto sourcesResult = inputsArg.parseAsSource(args, sourcePaths, dimensionType, extension);
+        if (!sourcesResult) return ERR(sourcesResult.error());
+
+        const auto &sources = **sourcesResult;
+
+        auto outPath = TRY(outArg.get(args));
+        const auto threads = TRY(threadsArg.get(args));
+        const auto epoch = TRY(epochArg.get(args));
+        const auto tilingMode = TRY(tilingModeArg.get(args));
+        const auto imageFormat = TRY(imageFormatArg.parse(args)).value_or(tilingMode ? ImageFormat::WEBP : ImageFormat::PNG);
+
+        cli.log<mc::INFO>("Rendering regions in dimension {} from {} sources at epoch {}", dimensionName(dimensionType), sourcePaths.size(), epoch);
+        cli.log<mc::INFO>("Sources (zvcr):");
+        for (const auto &path : sourcePaths) {
+            cli.log<mc::INFO>("- {}", path.string());
+        }
+        cli.log<mc::INFO>("Destination ({}, {}): {}", imageFormatArg.stringify(imageFormat),
+            tilingMode ? "tiled images" : "single render", outPath.string());
+
+        cli.log<mc::INFO>("Using {} threads to render {} region files", threads, sources.size());
+
+        TopDownRenderSettings settings{};
+        settings.enableBiomeBlendingFoliage(TRY(biomeBlendingFoliageArg.get(args)))
+                .enableBiomeBlendingWater(TRY(biomeBlendingWaterArg.get(args)))
+                .enableLiquidNoise(TRY(liquidNoiseArg.get(args)))
+                .enableShading(TRY(shadeArg.get(args)))
+                .enableTransparentGlass(TRY(transparentGlassArg.get(args)))
+                .enableTransparentLiquids(TRY(transparentLiquidsArg.get(args)))
+                .biomeBlendRadiusFoliage(TRY(biomeBlendRadiusFoliageArg.get(args)))
+                .biomeBlendRadiusWater(TRY(biomeBlendRadiusWaterArg.get(args)))
+                .glassOpacity(TRY(glassOpacityArg.get(args)))
+                .lavaOpacity(TRY(lavaOpacityArg.get(args)))
+                .waterOpacity(TRY(waterOpacityArg.get(args)))
+                .lightSourceAngleDegrees(TRY(lightSourceAngleDegreesArg.get(args)))
+                .liquidNoiseThresholdLow(TRY(liquidNoiseThresholdLowArg.get(args)))
+                .liquidNoiseThresholdHigh(TRY(liquidNoiseThresholdHighArg.get(args)))
+                .shadingContrast(TRY(shadingContrastArg.get(args)))
+                .shadingThresholdLow(TRY(shadingThresholdLowArg.get(args)))
+                .shadingThresholdHigh(TRY(shadingThresholdHighArg.get(args)));
+
+        std::vector<RenderMode> renderModes;
+        if (TRY(topDownArg.parse(args)).value_or(!tilingMode && dimensionType != DimensionType::NETHER))
+            renderModes.emplace_back(TopDownRenderMode{
+                .settings = settings,
+                .renderLayer = RenderLayer::NORMAL
+            });
+
+        if (TRY(skyArg.parse(args)).value_or(tilingMode && dimensionType != DimensionType::NETHER))
+            renderModes.emplace_back(TopDownRenderMode{
+                .settings = settings,
+                .renderLayer = RenderLayer::SKY,
+                .defaultColor = RGBA{0, 0, 0, 0}
+            });
+
+        if (TRY(surfaceArg.parse(args)).value_or(tilingMode && dimensionType != DimensionType::NETHER))
+            renderModes.emplace_back(TopDownRenderMode{
+                .settings = settings,
+                .renderLayer = RenderLayer::SURFACE
+            });
+
+        if (TRY(cavesArg.parse(args)).value_or(dimensionType == DimensionType::NETHER))
+            renderModes.emplace_back(TopDownRenderMode{
+                .settings = settings,
+                .renderLayer = RenderLayer::CAVES
+            });
+
+        if (TRY(topDownHeightmapArg.get(args)))
+            renderModes.emplace_back(HeightmapRenderMode{
+                .renderLayer = RenderLayer::NORMAL
+            });
+
+        if (TRY(skyHeightmapArg.get(args)))
+            renderModes.emplace_back(HeightmapRenderMode{
+                .renderLayer = RenderLayer::SKY
+            });
+
+        if (TRY(surfaceHeightmapArg.get(args)))
+            renderModes.emplace_back(HeightmapRenderMode{
+                .renderLayer = RenderLayer::SURFACE
+            });
+
+        if (TRY(cavesHeightmapArg.get(args)))
+            renderModes.emplace_back(HeightmapRenderMode{
+                .renderLayer = RenderLayer::CAVES
+            });
+
+        if (TRY(newChunksArg.parse(args)).value_or(tilingMode))
+            renderModes.emplace_back(NewChunksRenderMode{
+
+            });
+
+        if (renderModes.empty())
+            return ERR("No render layers were selected. At least one render layer is required.");
+
+        cli.log<mc::INFO>("Selected render layers ({}):", renderModes.size());
+        for (const auto &mode : renderModes) {
+            if (std::holds_alternative<TopDownRenderMode>(mode)) {
+                cli.log<mc::INFO>("- top-down ({})", renderLayerName(std::get<TopDownRenderMode>(mode).renderLayer));
+                continue;
+            }
+            if (std::holds_alternative<HeightmapRenderMode>(mode)) {
+                cli.log<mc::INFO>("- heightmap ({})", renderLayerName(std::get<HeightmapRenderMode>(mode).renderLayer));
+                continue;
+            }
+            if (std::holds_alternative<NewChunksRenderMode>(mode))
+                cli.log<mc::INFO>("- new-chunks");
+        }
+        auto renderer = TRY(createRenderer(tilingMode, dimensionType, std::move(outPath), std::move(renderModes), sources));
+        const auto parameters = ScanningParameters {
+            .sourcePaths = sourcePaths,
+            .dimensionType = dimensionType,
+            .epoch = epoch,
+            .threads = threads,
+        };
+        auto ctx = ScanningContext{parameters};
+        auto progress = Progress{};
+        auto progressWatch = watchProgress(cli.logger, progress);
+        ctx.scan(sources, [&](const ScannedOrder order, const int sx, const int sz, const int rx, const int rz,
+                          const SharedSegment &segment, const AdjacentSegments &adj) {
+            if (const auto result = renderer.renderSegment(order, sx, sz, rx, rz, segment, adj); !result)
+                cli.log<mc::ERROR>("Failed to save some tile images: {}", result.error());
+        }, &progress);
+        progressWatch.join();
+
+        if (!tilingMode)
+            cli.log<mc::INFO>("Finished rendering; Saving rendered images at '{}'", fs::absolute(renderer.outputDirectory).string());
+
+        if (const auto result = renderer.save(); !result)
+            cli.log<mc::ERROR>("Failed to save images: {}", result.error());
+
+        return {};
+    }
+}
