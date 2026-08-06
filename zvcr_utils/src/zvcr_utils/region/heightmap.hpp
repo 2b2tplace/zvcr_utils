@@ -4,8 +4,7 @@
 #include <zvcr_utils/util/registry_wrapper.hpp>
 #include <zvcr/definitions.hpp>
 #include <zvcr/region/paletted_delta_data.hpp>
-
-#include "segment_view.hpp"
+#include <zvcr_utils/region/segment_view.hpp>
 
 namespace zvcr {
 
