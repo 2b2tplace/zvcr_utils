@@ -52,7 +52,7 @@ namespace zvcr {
                 return explanation;
 
             if constexpr (Eq<T>::value) {
-                if (options.alwaysDisplayDefault || *options.defaultValue == T{})
+                if (!options.alwaysDisplayDefault && *options.defaultValue == T{})
                     return fmt::format("[{}]", explanation);
             }
             return fmt::format("[{}] (defaults to {})", explanation, stringify(*options.defaultValue));
