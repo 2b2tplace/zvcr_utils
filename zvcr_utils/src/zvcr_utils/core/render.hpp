@@ -179,7 +179,7 @@ namespace zvcr {
     auto renderLayerName(RenderLayer layer) -> std::string;
 
     [[nodiscard]]
-    auto renderModeName(const RenderMode &mode) -> std::string;
+    auto renderModeName(const RenderMode &mode, const result::Option<DimensionType> &dimensionType = {}) -> std::string;
 
     template<RenderModeType Mode>
     [[nodiscard]]
@@ -291,7 +291,7 @@ namespace zvcr {
             if (tilingMode) return saveTileImage(context, rx, rz);
 
             fs::create_directories(outputDirectory);
-            return context.image.save(imageFormat, outputDirectory / (std::string(dimensionName(dimensionType)) + "_" + renderModeName(context.mode)));
+            return context.image.save(imageFormat, outputDirectory / renderModeName(context.mode, dimensionType));
         }
 
         template<RenderModeType Mode>

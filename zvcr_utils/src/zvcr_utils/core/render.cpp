@@ -229,17 +229,18 @@ namespace zvcr {
         std::unreachable();
     }
 
-    auto renderModeName(const RenderMode &mode) -> std::string {
+    auto renderModeName(const RenderMode &mode, const result::Option<DimensionType> &dimensionType) -> std::string {
+        const std::string prefix = dimensionType ? std::string(dimensionName(*dimensionType)) + "_" : "";
         if (std::holds_alternative<TopDownRenderMode>(mode)) {
             const auto &topDownRenderMode = std::get<TopDownRenderMode>(mode);
-            return topDownRenderMode.overrideName.value_or(renderLayerName(topDownRenderMode.renderLayer) + "_top_down");
+            return topDownRenderMode.overrideName.value_or(prefix + renderLayerName(topDownRenderMode.renderLayer) + "_top_down");
         }
         if (std::holds_alternative<HeightmapRenderMode>(mode)) {
             const auto &heightmapRenderMode = std::get<HeightmapRenderMode>(mode);
-            return heightmapRenderMode.overrideName.value_or(renderLayerName(heightmapRenderMode.renderLayer) + "_heightmap");
+            return heightmapRenderMode.overrideName.value_or(prefix + renderLayerName(heightmapRenderMode.renderLayer) + "_heightmap");
         }
         if (std::holds_alternative<NewChunksRenderMode>(mode))
-            return std::get<NewChunksRenderMode>(mode).overrideName.value_or("newchunks");
+            return std::get<NewChunksRenderMode>(mode).overrideName.value_or(prefix + "newchunks");
 
         std::unreachable();
     }
