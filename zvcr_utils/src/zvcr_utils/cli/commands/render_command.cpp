@@ -1,4 +1,5 @@
 #include <zvcr_utils/cli/commands/render_command.hpp>
+#include <zvcr_utils/cli/command_line.hpp>
 #include <zvcr_utils/util/registry_wrapper.hpp>
 #include <zvcr_utils/core/render.hpp>
 #include <zvcr/io/file_type.hpp>
@@ -68,8 +69,8 @@ namespace zvcr {
                 .enableShading(TRY(shadeArg.get(args)))
                 .enableTransparentGlass(TRY(transparentGlassArg.get(args)))
                 .enableTransparentLiquids(TRY(transparentLiquidsArg.get(args)))
-                .biomeBlendRadiusFoliage(TRY(biomeBlendRadiusFoliageArg.get(args)))
-                .biomeBlendRadiusWater(TRY(biomeBlendRadiusWaterArg.get(args)))
+                .biomeBlendRadiusFoliage(static_cast<uint8_t>(TRY(biomeBlendRadiusFoliageArg.get(args))))
+                .biomeBlendRadiusWater(static_cast<uint8_t>(TRY(biomeBlendRadiusWaterArg.get(args))))
                 .glassOpacity(TRY(glassOpacityArg.get(args)))
                 .lavaOpacity(TRY(lavaOpacityArg.get(args)))
                 .waterOpacity(TRY(waterOpacityArg.get(args)))
@@ -81,56 +82,76 @@ namespace zvcr {
                 .shadingThresholdHigh(TRY(shadingThresholdHighArg.get(args)));
 
         std::vector<RenderMode> renderModes;
-        if (TRY(topDownArg.parse(args)).value_or(!tilingMode && dimensionType != DimensionType::NETHER))
+        const auto defaults = TRY(defaultLayers.get(args));
+        if (TRY(normalArg.parse(args)).value_or(defaults && !tilingMode && dimensionType != DimensionType::NETHER)) {
             renderModes.emplace_back(TopDownRenderMode{
                 .settings = settings,
-                .renderLayer = RenderLayer::NORMAL
+                .renderLayer = RenderLayer::NORMAL,
+                .defaultColor = TRY(normalDefaultColorArg.get(args)),
+                .overrideName = TRY(normalFilenameArg.parse(args))
             });
-
-        if (TRY(skyArg.parse(args)).value_or(tilingMode && dimensionType != DimensionType::NETHER))
+        }
+        if (TRY(skyArg.parse(args)).value_or(defaults && tilingMode && dimensionType != DimensionType::NETHER)) {
             renderModes.emplace_back(TopDownRenderMode{
                 .settings = settings,
                 .renderLayer = RenderLayer::SKY,
-                .defaultColor = RGBA{0, 0, 0, 0}
+                .defaultColor = TRY(skyDefaultColorArg.get(args)),
+                .overrideName = TRY(skyFilenameArg.parse(args))
             });
-
-        if (TRY(surfaceArg.parse(args)).value_or(tilingMode && dimensionType != DimensionType::NETHER))
+        }
+        if (TRY(surfaceArg.parse(args)).value_or(defaults && tilingMode && dimensionType != DimensionType::NETHER)) {
             renderModes.emplace_back(TopDownRenderMode{
                 .settings = settings,
-                .renderLayer = RenderLayer::SURFACE
+                .renderLayer = RenderLayer::SURFACE,
+                .defaultColor = TRY(surfaceDefaultColorArg.get(args)),
+                .overrideName = TRY(surfaceFilenameArg.parse(args))
             });
-
-        if (TRY(cavesArg.parse(args)).value_or(dimensionType == DimensionType::NETHER))
+        }
+        if (TRY(cavesArg.parse(args)).value_or(defaults && dimensionType == DimensionType::NETHER)) {
+            const auto &netherrackColor = getRegistryWrapper(mc::RELEASE_1_21_4).mc.blocks.blockStateRenderProperties("netherrack").color;
             renderModes.emplace_back(TopDownRenderMode{
                 .settings = settings,
-                .renderLayer = RenderLayer::CAVES
+                .renderLayer = RenderLayer::CAVES,
+                .defaultColor = TRY(cavesDefaultColorArg.parse(args))
+                    .value_or(dimensionType == DimensionType::NETHER ? netherrackColor : RGBA{0, 0, 0, 255}),
+                .overrideName = TRY(cavesFilenameArg.parse(args))
             });
-
-        if (TRY(topDownHeightmapArg.get(args)))
+        }
+        if (TRY(normalHeightmapArg.get(args))) {
             renderModes.emplace_back(HeightmapRenderMode{
-                .renderLayer = RenderLayer::NORMAL
+                .renderLayer = RenderLayer::NORMAL,
+                .defaultColor = TRY(normalHeightmapDefaultColorArg.get(args)),
+                .overrideName = TRY(normalHeightmapFilenameArg.parse(args))
             });
-
-        if (TRY(skyHeightmapArg.get(args)))
+        }
+        if (TRY(skyHeightmapArg.get(args))) {
             renderModes.emplace_back(HeightmapRenderMode{
-                .renderLayer = RenderLayer::SKY
+                .renderLayer = RenderLayer::SKY,
+                .defaultColor = TRY(skyHeightmapDefaultColorArg.get(args)),
+                .overrideName = TRY(skyHeightmapFilenameArg.parse(args))
             });
-
-        if (TRY(surfaceHeightmapArg.get(args)))
+        }
+        if (TRY(surfaceHeightmapArg.get(args))) {
             renderModes.emplace_back(HeightmapRenderMode{
-                .renderLayer = RenderLayer::SURFACE
+                .renderLayer = RenderLayer::SURFACE,
+                .defaultColor = TRY(surfaceHeightmapDefaultColorArg.get(args)),
+                .overrideName = TRY(surfaceHeightmapFilenameArg.parse(args))
             });
-
-        if (TRY(cavesHeightmapArg.get(args)))
+        }
+        if (TRY(cavesHeightmapArg.get(args))) {
             renderModes.emplace_back(HeightmapRenderMode{
-                .renderLayer = RenderLayer::CAVES
+                .renderLayer = RenderLayer::CAVES,
+                .defaultColor = TRY(cavesHeightmapDefaultColorArg.get(args)),
+                .overrideName = TRY(cavesHeightmapFilenameArg.parse(args))
             });
-
-        if (TRY(newChunksArg.parse(args)).value_or(tilingMode))
+        }
+        if (TRY(newChunksArg.parse(args)).value_or(defaults && tilingMode)) {
             renderModes.emplace_back(NewChunksRenderMode{
-
+                .newChunkColor = TRY(newChunkColorArg.get(args)),
+                .defaultColor = TRY(oldChunkColorArg.get(args)),
+                .overrideName = TRY(newChunksFilenameArg.parse(args))
             });
-
+        }
         if (renderModes.empty())
             return ERR("No render layers were selected. At least one render layer is required.");
 

@@ -7,9 +7,9 @@
 #include <zvcr_utils/cli/arguments/region_source_argument.hpp>
 #include <zvcr_utils/cli/arguments/range_argument.hpp>
 #include <zvcr_utils/cli/arguments/color_argument.hpp>
-#include <zvcr_utils/cli/command_line.hpp>
 #include <zvcr_utils/cli/arguments/image_format_argument.hpp>
 #include <zvcr_utils/cli/arguments/flag_argument.hpp>
+#include <zvcr_utils/cli/arguments/string_argument.hpp>
 #include <zvcr_utils/core/render.hpp>
 
 namespace zvcr {
@@ -62,7 +62,7 @@ namespace zvcr {
             .name = "biome-blending-foliage",
             .defaultValue = false
         }});
-        GenericArgument<uint8_t> biomeBlendRadiusFoliageArg = argument(GenericArgument<uint8_t>{{
+        GenericArgument<int> biomeBlendRadiusFoliageArg = argument(GenericArgument<int>{{
             .name = "biome-blend-radius-foliage",
             .defaultValue = 1
         }, 1, 16});
@@ -70,7 +70,7 @@ namespace zvcr {
             .name = "biome-blending-water",
             .defaultValue = false
         }});
-        GenericArgument<uint8_t> biomeBlendRadiusWaterArg = argument(GenericArgument<uint8_t>{{
+        GenericArgument<int> biomeBlendRadiusWaterArg = argument(GenericArgument<int>{{
             .name = "biome-blend-radius-water",
             .defaultValue = 2
         }, 1, 16});
@@ -131,14 +131,36 @@ namespace zvcr {
             .defaultValue = 1.06f,
             .description = "lighting multiplier for liquid noise (high)"
         }});
-        FlagArgument topDownArg = argument(FlagArgument{{
-            .name = "top-down",
-            .description = "renders the world from above into a single layer. defaults to true for single renders (overworld)",
+        FlagArgument defaultLayers = argument(FlagArgument{{
+            .name = "default-layers",
+            .defaultValue = true,
+            .description = "include default layers (see below)"
+        }});
+        FlagArgument normalArg = argument(FlagArgument{{
+            .name = "normal",
+            .description = "renders the world from above into a single layer. defaults to true for single renders (overworld & end)",
+            .displayAsOptional = true
+        }});
+        ColorArgument normalDefaultColorArg = argument(ColorArgument{{
+            .name = "normal-default-color",
+            .defaultValue = RGBA{0, 0, 0, 255}
+        }});
+        StringArgument normalFilenameArg = argument(StringArgument{{
+            .name = "normal-filename",
             .displayAsOptional = true
         }});
         FlagArgument skyArg = argument(FlagArgument{{
             .name = "sky",
-            .description = "selectively renders the sky layer as an overlay with transparency. defaults to true for tiled images (overworld)",
+            .description = "selectively renders the sky layer as an overlay with transparency. defaults to true for tiled images (overworld & end)",
+            .displayAsOptional = true
+        }});
+        ColorArgument skyDefaultColorArg = argument(ColorArgument{{
+            .name = "sky-default-color",
+            .defaultValue = RGBA{0, 0, 0, 0},
+            .alwaysDisplayDefault = true
+        }});
+        StringArgument skyFilenameArg = argument(StringArgument{{
+            .name = "sky-filename",
             .displayAsOptional = true
         }});
         FlagArgument surfaceArg = argument(FlagArgument{{
@@ -146,9 +168,78 @@ namespace zvcr {
             .description = "selectively renders the surface layer as a base image to overlay the sky on top of. defaults to true for tiled images (overworld & end)",
             .displayAsOptional = true
         }});
+        ColorArgument surfaceDefaultColorArg = argument(ColorArgument{{
+            .name = "surface-default-color",
+            .defaultValue = RGBA{0, 0, 0, 255}
+        }});
+        StringArgument surfaceFilenameArg = argument(StringArgument{{
+            .name = "surface-filename",
+            .displayAsOptional = true
+        }});
         FlagArgument cavesArg = argument(FlagArgument{{
             .name = "caves",
             .description = "selectively renders the caves layer of the world underground. defaults to true for single renders and tiled images (nether)",
+            .displayAsOptional = true
+        }});
+        ColorArgument cavesDefaultColorArg = argument(ColorArgument{{
+            .name = "caves-default-color",
+            .description = "defaults to black in overworld & end, the color of netherrack in nether",
+            .displayAsOptional = true
+        }});
+        StringArgument cavesFilenameArg = argument(StringArgument{{
+            .name = "caves-filename",
+            .displayAsOptional = true
+        }});
+        FlagArgument normalHeightmapArg = argument(FlagArgument{{
+            .name = "normal-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the normal layer"
+        }});
+        ColorArgument normalHeightmapDefaultColorArg = argument(ColorArgument{{
+            .name = "normal-heightmap-default-color",
+            .defaultValue = RGBA{0, 0, 0, 255}
+        }});
+        StringArgument normalHeightmapFilenameArg = argument(StringArgument{{
+            .name = "normal-heightmap-filename",
+            .displayAsOptional = true
+        }});
+        FlagArgument skyHeightmapArg = argument(FlagArgument{{
+            .name = "sky-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the sky layer"
+        }});
+        ColorArgument skyHeightmapDefaultColorArg = argument(ColorArgument{{
+            .name = "sky-heightmap-default-color",
+            .defaultValue = RGBA{0, 0, 0, 255}
+        }});
+        StringArgument skyHeightmapFilenameArg = argument(StringArgument{{
+            .name = "sky-heightmap-filename",
+            .displayAsOptional = true
+        }});
+        FlagArgument surfaceHeightmapArg = argument(FlagArgument{{
+            .name = "surface-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the surface layer"
+        }});
+        ColorArgument surfaceHeightmapDefaultColorArg = argument(ColorArgument{{
+            .name = "surface-heightmap-default-color",
+            .defaultValue = RGBA{0, 0, 0, 255}
+        }});
+        StringArgument surfaceHeightmapFilenameArg = argument(StringArgument{{
+            .name = "surface-heightmap-filename",
+            .displayAsOptional = true
+        }});
+        FlagArgument cavesHeightmapArg = argument(FlagArgument{{
+            .name = "caves-heightmap",
+            .defaultValue = false,
+            .description = "renders a heightmap of the caves layer"
+        }});
+        ColorArgument cavesHeightmapDefaultColorArg = argument(ColorArgument{{
+            .name = "caves-heightmap-default-color",
+            .defaultValue = RGBA{0, 0, 0, 255}
+        }});
+        StringArgument cavesHeightmapFilenameArg = argument(StringArgument{{
+            .name = "caves-heightmap-filename",
             .displayAsOptional = true
         }});
         FlagArgument newChunksArg = argument(FlagArgument{{
@@ -156,25 +247,18 @@ namespace zvcr {
             .description = "selectively renders a new chunks overlay layer. defaults to true for tiled images",
             .displayAsOptional = true
         }});
-        FlagArgument topDownHeightmapArg = argument(FlagArgument{{
-            .name = "top-down-heightmap",
-            .defaultValue = false,
-            .description = "renders a heightmap of the top-down layer"
+        ColorArgument newChunkColorArg = argument(ColorArgument{{
+            .name = "new-chunk-color",
+            .defaultValue = RGBA{255, 0, 0, 255}
         }});
-        FlagArgument skyHeightmapArg = argument(FlagArgument{{
-            .name = "sky-heightmap",
-            .defaultValue = false,
-            .description = "renders a heightmap of the sky layer"
+        ColorArgument oldChunkColorArg = argument(ColorArgument{{
+            .name = "old-chunk-color",
+            .defaultValue = RGBA{0, 0, 0, 0},
+            .alwaysDisplayDefault = true
         }});
-        FlagArgument surfaceHeightmapArg = argument(FlagArgument{{
-            .name = "surface-heightmap",
-            .defaultValue = false,
-            .description = "renders a heightmap of the surface layer"
-        }});
-        FlagArgument cavesHeightmapArg = argument(FlagArgument{{
-            .name = "caves-heightmap",
-            .defaultValue = false,
-            .description = "renders a heightmap of the caves layer"
+        StringArgument newChunksFilenameArg = argument(StringArgument{{
+            .name = "new-chunks-filename",
+            .displayAsOptional = true
         }});
     };
 }
