@@ -118,14 +118,17 @@ namespace zvcr {
 
         if (auto cached = regionCache.get(regionID); cached != nullptr) return cached;
 
-        auto readResult = readFileAt(parameters.parentDirectory, location);
-        if (!readResult.has_value()) return nullptr;
+        for (const auto &parentDirectoryIn : parameters.sourcePaths) {
+            auto readResult = readFileAt(parentDirectoryIn, location);
+            if (!readResult.has_value()) continue;
 
-        auto region = std::make_shared<CachedRegion>(parameters.dimensionType, std::move(readResult->region));
-        region->put(rx, rz, parameters.epoch);
+            auto region = std::make_shared<CachedRegion>(parameters.dimensionType, std::move(readResult->region));
+            region->put(rx, rz, parameters.epoch);
 
-        regionCache.put(regionID, region);
-        return region;
+            regionCache.put(regionID, region);
+            return region;
+        }
+        return nullptr;
     }
 
     auto ScanningCache::get(const RegionID regionID, const SegmentID segmentID) -> SharedSegment {

@@ -59,7 +59,7 @@ namespace zvcr {
     using SharedSegment = std::shared_ptr<SegmentCache>;
 
     struct ScanningParameters {
-        fs::path parentDirectory;
+        std::vector<fs::path> sourcePaths;
         DimensionType dimensionType;
         time_t epoch{time(nullptr)};
         size_t threads{std::thread::hardware_concurrency() / 2};
