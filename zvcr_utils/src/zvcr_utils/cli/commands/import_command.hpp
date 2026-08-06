@@ -22,7 +22,7 @@ namespace zvcr {
         }});
         FilepathArgument outArg = argument(FilepathArgument{{
             .name = "out",
-            .valueMock = "zvcr-files"
+            .valueMock = "zvcr-directory"
         }});
         RegionSourceArgument inputsArg = argument(RegionSourceArgument::create());
         TimestampArgument overrideEpochArg = argument(TimestampArgument{{
