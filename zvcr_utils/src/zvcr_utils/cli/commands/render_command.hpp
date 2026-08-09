@@ -268,5 +268,10 @@ namespace zvcr {
             .name = "new-chunks-filename",
             .displayAsOptional = true
         }});
+        FlagArgument webFilenamesArg = argument(FlagArgument{{
+            .name = "web-filenames",
+            .defaultValue = true,
+            .description = "use filenames compatible with the 2b2t.place website. only applies when using tiled images"
+        }});
     };
 }

@@ -103,6 +103,20 @@ namespace zvcr {
 
         std::vector<RenderMode> renderModes;
         const auto defaults = TRY(defaultLayers.get(args));
+        const auto webFilenames = TRY(webFilenamesArg.get(args));
+
+        auto surfaceFilename = TRY(surfaceFilenameArg.parse(args));
+        if (dimensionType != DimensionType::NETHER && !surfaceFilename && webFilenames)
+            surfaceFilename = "base";
+
+        auto skyFilename = TRY(skyFilenameArg.parse(args));
+        if (dimensionType != DimensionType::NETHER && !skyFilename && webFilenames)
+            skyFilename = "overlay";
+
+        auto cavesFilename = TRY(cavesFilenameArg.parse(args));
+        if (dimensionType == DimensionType::NETHER && !cavesFilename && webFilenames)
+            cavesFilename = "base";
+
         if (TRY(normalArg.parse(args)).value_or(defaults && !tilingMode && dimensionType != DimensionType::NETHER)) {
             renderModes.emplace_back(TopDownRenderMode{
                 .settings = settings,
@@ -116,7 +130,7 @@ namespace zvcr {
                 .settings = settings,
                 .renderLayer = RenderLayer::SKY,
                 .defaultColor = TRY(skyDefaultColorArg.get(args)),
-                .overrideName = TRY(skyFilenameArg.parse(args))
+                .overrideName = skyFilename
             });
         }
         if (TRY(surfaceArg.parse(args)).value_or(defaults && tilingMode && dimensionType != DimensionType::NETHER)) {
@@ -124,7 +138,7 @@ namespace zvcr {
                 .settings = settings,
                 .renderLayer = RenderLayer::SURFACE,
                 .defaultColor = TRY(surfaceDefaultColorArg.get(args)),
-                .overrideName = TRY(surfaceFilenameArg.parse(args))
+                .overrideName = surfaceFilename
             });
         }
         if (TRY(cavesArg.parse(args)).value_or(defaults && dimensionType == DimensionType::NETHER)) {
@@ -134,7 +148,7 @@ namespace zvcr {
                 .renderLayer = RenderLayer::CAVES,
                 .defaultColor = TRY(cavesDefaultColorArg.parse(args))
                     .value_or(dimensionType == DimensionType::NETHER ? netherrackColor : RGBA{0, 0, 0, 255}),
-                .overrideName = TRY(cavesFilenameArg.parse(args))
+                .overrideName = cavesFilename
             });
         }
         if (TRY(normalHeightmapArg.get(args))) {
@@ -249,8 +263,8 @@ namespace zvcr {
                 pool.enqueue([&, tileX, tileZ] {
                     for (const auto &renderMode : renderer.modes()) {
                         const auto result = std::visit([&](const auto &mode) {
-                            return mergeTilesDownscale(mode, tileX, tileZ, dimensionType,
-                                                       zoomLevel, renderer.outputDirectory, imageFormat, progress);
+                            return mergeTilesDownscale(mode, tileX, tileZ, dimensionType, zoomLevel,
+                                                       renderer.outputDirectory, imageFormat, progress);
                         }, renderMode);
 
                         if (!result) {
