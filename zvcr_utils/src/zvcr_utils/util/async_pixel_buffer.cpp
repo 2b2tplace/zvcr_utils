@@ -107,6 +107,24 @@ namespace zvcr {
         return pixels;
     }
 
+    auto AsyncImageBuffer::load(const bool webp, fs::path path) -> ResultMessage<AsyncImageBuffer> {
+        if (webp)
+            return loadWebP(path.replace_extension(".webp"));
+
+        return loadPNG(path.replace_extension(".png"));
+    }
+
+    auto AsyncImageBuffer::save(const ImageFormat &format, fs::path path) const -> ErrorMessage {
+        if (std::holds_alternative<formats::PNG>(format))
+            return savePNG(path.replace_extension(".png"));
+        if (std::holds_alternative<formats::LosslessWebP>(format))
+            return saveWebPLossless(path.replace_extension(".webp"));
+        if (std::holds_alternative<formats::LossyWebP>(format))
+            return saveWebP(path.replace_extension(".webp"), std::get<formats::LossyWebP>(format).quality * 100.0f);
+
+        return ERR("Unsupported file format");
+    }
+
     auto AsyncImageBuffer::loadPNG(const fs::path &path) -> ResultMessage<AsyncImageBuffer> {
         auto* fp = std::fopen(path.string().c_str(), "rb");
         if (!fp) return ERR("Failed to open PNG file: " + path.string());

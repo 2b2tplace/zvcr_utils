@@ -7,8 +7,8 @@
 
 namespace zvcr {
 
-    struct ImageFormatArgument final : Argument<ImageFormat> {
-        explicit ImageFormatArgument(ArgumentOptions<ImageFormat> options): Argument(std::move(options)) {}
+    struct ImageFormatArgument final : Argument<ImageFormatType> {
+        explicit ImageFormatArgument(ArgumentOptions<ImageFormatType> options): Argument(std::move(options)) {}
 
         explicit ImageFormatArgument(const Argument &other): Argument(other) {}
 
@@ -16,10 +16,10 @@ namespace zvcr {
         auto mock() const -> std::string override;
 
         [[nodiscard]]
-        auto stringify(const ImageFormat &value) const -> std::string override;
+        auto stringify(const ImageFormatType &value) const -> std::string override;
 
         [[nodiscard]]
-        auto parseAll(const ArgumentParser &parser) const -> ResultMessage<std::vector<ImageFormat>> override;
+        auto parseAll(const ArgumentParser &parser) const -> ResultMessage<std::vector<ImageFormatType>> override;
 
         [[nodiscard]]
         static auto create() -> ImageFormatArgument;

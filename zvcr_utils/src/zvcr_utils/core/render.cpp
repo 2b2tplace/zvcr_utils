@@ -408,7 +408,7 @@ namespace zvcr {
     auto Renderer::single(const Rect &rect, const DimensionType dimensionType,
                           fs::path outputDirectory, std::vector<RenderMode> renderModes,
                           const ImageFormat imageFormat) -> ResultMessage<Renderer> {
-        if (imageFormat == ImageFormat::WEBP) {
+        if (!std::holds_alternative<formats::PNG>(imageFormat)) {
             if (const auto width = rect.width() * regionSidelength; width > WEBP_MAX_DIMENSION)
                 return ERR(fmt::format("WebP format does not support images larger than {} pixels wide. Width was {}",
                     WEBP_MAX_DIMENSION, width));

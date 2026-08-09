@@ -255,12 +255,12 @@ namespace zvcr {
 
         [[nodiscard]]
         static auto tiling(DimensionType dimensionType, fs::path outputDirectory, std::vector<RenderMode> renderModes,
-                           ImageFormat imageFormat = ImageFormat::WEBP) -> Renderer;
+                           ImageFormat imageFormat = formats::LosslessWebP{}) -> Renderer;
 
         [[nodiscard]]
         static auto single(const Rect &rect, DimensionType dimensionType,
                            fs::path outputDirectory, std::vector<RenderMode> renderModes,
-                           ImageFormat imageFormat = ImageFormat::PNG) -> ResultMessage<Renderer>;
+                           ImageFormat imageFormat = formats::PNG{}) -> ResultMessage<Renderer>;
 
         [[nodiscard]]
         auto renderSegment(ScannedOrder order, int sx, int sz,

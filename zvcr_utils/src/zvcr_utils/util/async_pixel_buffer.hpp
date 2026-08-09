@@ -11,10 +11,20 @@ namespace zvcr {
     namespace fs = std::filesystem;
     using mc::RGBA;
 
-    enum class ImageFormat {
+    namespace formats {
+        struct PNG{};
+        struct LosslessWebP{};
+        struct LossyWebP {
+            float quality{0.9f};
+        };
+    }
+
+    enum class ImageFormatType {
         PNG,
         WEBP
     };
+
+    using ImageFormat = std::variant<formats::PNG, formats::LosslessWebP, formats::LossyWebP>;
 
     class AsyncImageBuffer {
     public:
@@ -58,28 +68,11 @@ namespace zvcr {
         [[nodiscard]]
         auto data() -> std::vector<uint8_t>&;
 
-        template<ImageFormat F>
         [[nodiscard]]
-        static auto load(fs::path path) -> ResultMessage<AsyncImageBuffer> {
-            if constexpr (F == ImageFormat::WEBP)
-                return loadWebP(path.replace_extension(".webp"));
-
-            return loadPNG(path.replace_extension(".png"));
-        }
-
-        template<ImageFormat F>
-        [[nodiscard]]
-        auto save(const fs::path &path) const -> ErrorMessage {
-            return save(F, path);
-        }
+        static auto load(bool webp, fs::path path) -> ResultMessage<AsyncImageBuffer>;
 
         [[nodiscard]]
-        auto save(const ImageFormat format, fs::path path) const -> ErrorMessage {
-            if (format == ImageFormat::WEBP)
-                return saveWebPLossless(path.replace_extension(".webp"));
-
-            return savePNG(path.replace_extension(".png"));
-        }
+        auto save(const ImageFormat &format, fs::path path) const -> ErrorMessage;
 
         [[nodiscard]]
         static auto loadPNG(const fs::path &path) -> ResultMessage<AsyncImageBuffer>;

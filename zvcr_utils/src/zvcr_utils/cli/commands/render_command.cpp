@@ -8,8 +8,9 @@ namespace zvcr {
 
     auto createRenderer(const bool tilingMode, const DimensionType dimensionType,
                         fs::path outPath, std::vector<RenderMode> renderModes,
+                        const ImageFormat &imageFormat,
                         const RegionSource &sources) -> ResultMessage<Renderer> {
-        if (tilingMode) return Renderer::tiling(dimensionType, std::move(outPath), std::move(renderModes));
+        if (tilingMode) return Renderer::tiling(dimensionType, std::move(outPath), std::move(renderModes), imageFormat);
 
         Rect rect{
             .minX = INT_MAX,
@@ -26,7 +27,7 @@ namespace zvcr {
         ++rect.maxX;
         ++rect.maxZ;
 
-        auto rendererResult = Renderer::single(rect, dimensionType, std::move(outPath), std::move(renderModes));
+        auto rendererResult = Renderer::single(rect, dimensionType, std::move(outPath), std::move(renderModes), imageFormat);
         if (!rendererResult)
             return ERR(fmt::format("Unable to create single rendered image: {}", rendererResult.error()));
 
@@ -50,14 +51,26 @@ namespace zvcr {
         const auto threads = TRY(threadsArg.get(args));
         const auto epoch = TRY(epochArg.get(args));
         const auto tilingMode = TRY(tilingModeArg.get(args));
-        const auto imageFormat = TRY(imageFormatArg.parse(args)).value_or(tilingMode ? ImageFormat::WEBP : ImageFormat::PNG);
+        const auto zoomLevels = TRY(zoomLevelsArg.parseAll(args));
+        const auto lossyWebP = TRY(lossyWebpArg.get(args));
+        const auto webp = lossyWebP
+                        ? ImageFormat{formats::LossyWebP{TRY(webpQualityArg.get(args))}}
+                        : ImageFormat{formats::LosslessWebP{}};
+
+        ImageFormat imageFormat;
+        if (const auto imageFormatType = TRY(imageFormatArg.parse(args)); imageFormatType) {
+            imageFormat = *imageFormatType == ImageFormatType::PNG ? formats::PNG{} : webp;
+        } else {
+            imageFormat = tilingMode ? webp : formats::PNG{};
+        }
+        const auto imageFormatType = std::holds_alternative<formats::PNG>(imageFormat) ? ImageFormatType::PNG : ImageFormatType::WEBP;
 
         cli.log<mc::INFO>("Rendering regions in dimension {} from {} sources at epoch {}", dimensionName(dimensionType), sourcePaths.size(), epoch);
         cli.log<mc::INFO>("Sources (zvcr):");
         for (const auto &path : sourcePaths) {
             cli.log<mc::INFO>("- {}", path.string());
         }
-        cli.log<mc::INFO>("Destination ({}, {}): {}", imageFormatArg.stringify(imageFormat),
+        cli.log<mc::INFO>("Destination ({}, {}): {}", imageFormatArg.stringify(imageFormatType),
             tilingMode ? "tiled images" : "single render", outPath.string());
 
         cli.log<mc::INFO>("Using {} threads to render {} region files", threads, sources.size());
@@ -168,7 +181,7 @@ namespace zvcr {
             if (std::holds_alternative<NewChunksRenderMode>(mode))
                 cli.log<mc::INFO>("- new-chunks");
         }
-        auto renderer = TRY(createRenderer(tilingMode, dimensionType, std::move(outPath), std::move(renderModes), sources));
+        auto renderer = TRY(createRenderer(tilingMode, dimensionType, std::move(outPath), std::move(renderModes), imageFormat, sources));
         const auto parameters = ScanningParameters {
             .sourcePaths = sourcePaths,
             .dimensionType = dimensionType,

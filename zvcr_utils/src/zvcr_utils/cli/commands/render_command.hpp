@@ -17,6 +17,7 @@ namespace zvcr {
     [[nodiscard]]
     auto createRenderer(bool tilingMode, DimensionType dimensionType,
                         fs::path outPath, std::vector<RenderMode> renderModes,
+                        const ImageFormat &imageFormat,
                         const RegionSource &sources) -> ResultMessage<Renderer>;
 
     class RenderCommand final : public Command {
@@ -55,6 +56,15 @@ namespace zvcr {
             .description = "file format of the output images; defaults to png for single images, webp for tile images",
             .displayAsOptional = true
         }});
+        FlagArgument lossyWebpArg = argument(FlagArgument{{
+            .name = "lossy-webp",
+            .defaultValue = false
+        }});
+        GenericArgument<float> webpQualityArg = argument(GenericArgument<float>{{
+            .name = "webp-quality",
+            .defaultValue = 0.9f,
+            .description = "quality of webp output; only applies when using -lossy-webp"
+        }, 0.0f, 1.0f});
         TimestampArgument epochArg = argument(epochArgument());
         GenericArgument<size_t> threadsArg = argument(threadsArgument());
         FilepathArgument registriesArg = argument(FilepathArgument::registries());
