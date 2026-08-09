@@ -190,17 +190,22 @@ namespace zvcr {
             return ERR("No render layers were selected. At least one render layer is required.");
 
         cli.log<mc::INFO>("Selected render layers ({}):", renderModes.size());
-        for (const auto &mode : renderModes) {
-            if (std::holds_alternative<TopDownRenderMode>(mode)) {
-                cli.log<mc::INFO>("- top-down ({})", renderLayerName(std::get<TopDownRenderMode>(mode).renderLayer));
+        for (const auto &renderMode : renderModes) {
+            const auto directory = std::visit([&](const auto &mode) {
+                return tilingMode ? modeDirectory(mode, outPath, dimensionType, 0) : outPath;
+            }, renderMode);
+            const auto directoryStr = directory.string();
+
+            if (std::holds_alternative<TopDownRenderMode>(renderMode)) {
+                cli.log<mc::INFO>("- top-down ({}) => {}", renderLayerName(std::get<TopDownRenderMode>(renderMode).renderLayer), directoryStr);
                 continue;
             }
-            if (std::holds_alternative<HeightmapRenderMode>(mode)) {
-                cli.log<mc::INFO>("- heightmap ({})", renderLayerName(std::get<HeightmapRenderMode>(mode).renderLayer));
+            if (std::holds_alternative<HeightmapRenderMode>(renderMode)) {
+                cli.log<mc::INFO>("- heightmap ({}) => {}", renderLayerName(std::get<HeightmapRenderMode>(renderMode).renderLayer), directoryStr);
                 continue;
             }
-            if (std::holds_alternative<NewChunksRenderMode>(mode))
-                cli.log<mc::INFO>("- new-chunks");
+            if (std::holds_alternative<NewChunksRenderMode>(renderMode))
+                cli.log<mc::INFO>("- new-chunks => {}", directoryStr);
         }
         auto renderer = TRY(createRenderer(tilingMode, dimensionType, std::move(outPath), std::move(renderModes), imageFormat, sources));
         const auto parameters = ScanningParameters {
