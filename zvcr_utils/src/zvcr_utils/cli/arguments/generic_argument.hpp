@@ -38,6 +38,14 @@ namespace zvcr {
         }
 
         [[nodiscard]]
+        auto explain() const -> std::string override {
+            if (min && max) return fmt::format("{} (min = {}, max = {})", Argument<T>::explain(), *min, *max);
+            if (min) return fmt::format("{} (min = {})", Argument<T>::explain(), *min);
+            if (max) return fmt::format("{} (max = {})", Argument<T>::explain(), *max);
+            return Argument<T>::explain();
+        }
+
+        [[nodiscard]]
         auto parseAll(const ArgumentParser &parser) const -> ResultMessage<std::vector<T>> override {
             std::vector<T> result;
             const auto [begin, end] = parser.parameterRange(this->options.name);
