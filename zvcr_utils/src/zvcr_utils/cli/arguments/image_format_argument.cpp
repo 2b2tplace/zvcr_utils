@@ -30,6 +30,20 @@ namespace zvcr {
         return result;
     }
 
+    auto ImageFormatArgument::parseFormat(const ArgumentParser &parser, const bool webpByDefault,
+                                          const FlagArgument &lossyWebpArg,
+                                          const GenericArgument<float> &webpQualityArg) const -> ResultMessage<ImageFormat> {
+        const auto lossyWebP = TRY(lossyWebpArg.get(parser));
+        const auto webp = lossyWebP
+                        ? ImageFormat{formats::LossyWebP{TRY(webpQualityArg.get(parser))}}
+                        : ImageFormat{formats::LosslessWebP{}};
+
+        if (const auto imageFormatType = TRY(parse(parser)); imageFormatType) {
+            return *imageFormatType == ImageFormatType::PNG ? formats::PNG{} : webp;
+        }
+        return webpByDefault ? webp : formats::PNG{};
+    }
+
     auto ImageFormatArgument::create() -> ImageFormatArgument {
         return ImageFormatArgument {{.name = "image-format"}};
     }

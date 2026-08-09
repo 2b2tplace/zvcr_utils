@@ -2,8 +2,9 @@
 
 #include <utility>
 #include <zvcr_utils/cli/arguments/argument_base.hpp>
+#include <zvcr_utils/cli/arguments/flag_argument.hpp>
+#include <zvcr_utils/cli/arguments/generic_argument.hpp>
 #include <zvcr_utils/util/async_pixel_buffer.hpp>
-#include <zvcr/dimension.hpp>
 
 namespace zvcr {
 
@@ -20,6 +21,11 @@ namespace zvcr {
 
         [[nodiscard]]
         auto parseAll(const ArgumentParser &parser) const -> ResultMessage<std::vector<ImageFormatType>> override;
+
+        [[nodiscard]]
+        auto parseFormat(const ArgumentParser &parser, bool webpByDefault,
+                         const FlagArgument &lossyWebpArg,
+                         const GenericArgument<float> &webpQualityArg) const -> ResultMessage<ImageFormat>;
 
         [[nodiscard]]
         static auto create() -> ImageFormatArgument;

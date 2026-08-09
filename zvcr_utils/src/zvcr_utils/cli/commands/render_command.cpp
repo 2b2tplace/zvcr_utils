@@ -55,17 +55,7 @@ namespace zvcr {
         const auto epoch = TRY(epochArg.get(args));
         const auto tilingMode = TRY(tilingModeArg.get(args));
         const auto zoomLevels = TRY(zoomLevelsArg.parseValues(args));
-        const auto lossyWebP = TRY(lossyWebpArg.get(args));
-        const auto webp = lossyWebP
-                        ? ImageFormat{formats::LossyWebP{TRY(webpQualityArg.get(args))}}
-                        : ImageFormat{formats::LosslessWebP{}};
-
-        ImageFormat imageFormat;
-        if (const auto imageFormatType = TRY(imageFormatArg.parse(args)); imageFormatType) {
-            imageFormat = *imageFormatType == ImageFormatType::PNG ? formats::PNG{} : webp;
-        } else {
-            imageFormat = tilingMode ? webp : formats::PNG{};
-        }
+        const auto imageFormat = TRY(imageFormatArg.parseFormat(args, tilingMode, lossyWebpArg, webpQualityArg));
         const auto imageFormatType = std::holds_alternative<formats::PNG>(imageFormat) ? ImageFormatType::PNG : ImageFormatType::WEBP;
 
         cli.log<mc::INFO>("Rendering regions in dimension {} from {} sources at epoch {}", dimensionName(dimensionType), sourcePaths.size(), epoch);
