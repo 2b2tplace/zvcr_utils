@@ -244,6 +244,7 @@ namespace zvcr {
             progress.total = renderer.modes().size() * tiles.size();
 
             ThreadPool pool{threads};
+            auto progressWatch = watchProgress(cli.logger, progress);
             for (const auto [tileX, tileZ] : tiles) {
                 pool.enqueue([&, tileX, tileZ] {
                     for (const auto &renderMode : renderer.modes()) {
@@ -258,6 +259,7 @@ namespace zvcr {
                     }
                 });
             }
+            progressWatch.join();
         }
         return {};
     }
