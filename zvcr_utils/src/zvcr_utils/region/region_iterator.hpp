@@ -102,14 +102,14 @@ namespace zvcr {
 
     class RegionRectIterator final : public RegionIterator {
         Rect scanRect{};
-        int rx{};
-        int rz{};
+        int32_t rx{};
+        int32_t rz{};
         bool isEnd{true};
 
     public:
         RegionRectIterator() = default;
 
-        explicit RegionRectIterator(const Rect &scanRect, int rx, int rz);
+        explicit RegionRectIterator(const Rect &scanRect, int32_t rx, int32_t rz);
 
         [[nodiscard]]
         auto operator*() const -> RegionCoordinates override;

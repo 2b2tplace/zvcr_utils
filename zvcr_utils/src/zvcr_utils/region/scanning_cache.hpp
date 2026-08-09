@@ -17,13 +17,13 @@ namespace zvcr {
     using SegmentID = uint64_t;
 
     [[nodiscard]]
-    auto getSegmentID(int absX, int absZ) -> SegmentID;
+    auto getSegmentID(int32_t absX, int32_t absZ) -> SegmentID;
 
     [[nodiscard]]
-    auto getAbsoluteSegmentCoordinate(int sc, int rc) -> int;
+    auto getAbsoluteSegmentCoordinate(int32_t sc, int32_t rc) -> int;
 
     [[nodiscard]]
-    auto getSegmentID(int sx, int sz, int rx, int rz) -> SegmentID;
+    auto getSegmentID(int32_t sx, int32_t sz, int32_t rx, int32_t rz) -> SegmentID;
 
     struct SegmentCache {
         DimensionType dimensionType;
@@ -66,7 +66,7 @@ namespace zvcr {
         size_t regionCacheCapacity{32};
 
         [[nodiscard]]
-        auto getLocation(int rx, int rz) const -> RegionLocation;
+        auto getLocation(int32_t rx, int32_t rz) const -> RegionLocation;
     };
 
     class SegmentSupplier {
@@ -89,7 +89,7 @@ namespace zvcr {
             Region region;
             absl::flat_hash_map<SegmentID, SharedSegment> segmentCache;
 
-            auto put(int rx, int rz, time_t epoch) -> void;
+            auto put(int32_t rx, int32_t rz, time_t epoch) -> void;
         };
 
         LRUCache<RegionID, CachedRegion> regionCache;
@@ -99,7 +99,7 @@ namespace zvcr {
             regionCache(parameters.regionCacheCapacity),
             parameters(std::move(parameters)) {}
 
-        auto load(int rx, int rz) -> std::shared_ptr<CachedRegion>;
+        auto load(int32_t rx, int32_t rz) -> std::shared_ptr<CachedRegion>;
 
         [[nodiscard]]
         auto get(RegionID regionID, SegmentID segmentID) -> SharedSegment;
@@ -108,10 +108,10 @@ namespace zvcr {
         auto get(SegmentID segmentID) -> SharedSegment;
 
         [[nodiscard]]
-        auto get(int sx, int sz, int rx, int rz) -> SharedSegment;
+        auto get(int32_t sx, int32_t sz, int32_t rx, int32_t rz) -> SharedSegment;
 
         [[nodiscard]]
-        auto supply(int sx, int sz, int rx, int rz) -> SegmentSupplier;
+        auto supply(int32_t sx, int32_t sz, int32_t rx, int32_t rz) -> SegmentSupplier;
     };
 
 }

@@ -58,20 +58,20 @@ namespace zvcr {
     using AdjacentSegments = std::array<SegmentSupplier, 9>;
 
     [[nodiscard]]
-    auto getAdjacentIndex(int adjX, int adjZ) -> size_t;
+    auto getAdjacentIndex(int32_t adjX, int32_t adjZ) -> size_t;
 
     [[nodiscard]]
-    auto getAdjacentIndex(int *localBlockX, int *localBlockZ, uint8_t sidelength) -> size_t;
+    auto getAdjacentIndex(int32_t *localBlockX, int32_t *localBlockZ, uint8_t sidelength) -> size_t;
 
     [[nodiscard]]
-    auto getAdjacentSegment(const AdjacentSegments &adj, int *localBx, int *localBz, uint8_t sidelength) -> SharedSegment;
+    auto getAdjacentSegment(const AdjacentSegments &adj, int32_t *localBx, int32_t *localBz, uint8_t sidelength) -> SharedSegment;
 
     [[nodiscard]]
-    auto getAdjacentSegmentOpt(const AdjacentSegments &adj, int *localX, int *localZ, uint8_t sidelength) -> SharedSegment;
+    auto getAdjacentSegmentOpt(const AdjacentSegments &adj, int32_t *localX, int32_t *localZ, uint8_t sidelength) -> SharedSegment;
 
-    auto getBlock(const AdjacentSegments &adj, int localX, uint16_t y, int localZ) -> result::Option<SegmentAtom>;
+    auto getBlock(const AdjacentSegments &adj, int32_t localX, uint16_t y, int32_t localZ) -> result::Option<SegmentAtom>;
 
-    auto getBiome(const AdjacentSegments &adj, int localX, uint16_t y, int localZ) -> result::Option<SegmentAtom>;
+    auto getBiome(const AdjacentSegments &adj, int32_t localX, uint16_t y, int32_t localZ) -> result::Option<SegmentAtom>;
 
     constexpr auto offsetX(const Direction direction) -> int32_t {
         switch (direction) {
@@ -99,7 +99,7 @@ namespace zvcr {
 
     class ScanningContext {
         template<typename... ScanParams>
-        using ScanFunction = std::function<void(ScannedOrder order, int sx, int sz, int rx, int rz, ScanParams...)>;
+        using ScanFunction = std::function<void(ScannedOrder order, int32_t sx, int32_t sz, int32_t rx, int32_t rz, ScanParams...)>;
 
     public:
         using AdjScanFunction = ScanFunction<SharedSegment, const AdjacentSegments&>;
@@ -149,14 +149,14 @@ namespace zvcr {
         }
 
         template<typename ScanFn>
-        auto scanRegion(const int rx, const int rz, const ScanFn &function) -> void {
+        auto scanRegion(const int32_t rx, const int32_t rz, const ScanFn &function) -> void {
             const auto cachedRegion = cache.load(rx, rz);
 
             auto lastSegmentCoords = RegionCoordinates{};
             auto firstSegmentCoords = RegionCoordinates{};
             bool hasFirst{};
-            for (int sx = 0; sx < REGION_SIDELENGTH_SEGMENTS; sx++) {
-                for (int sz = 0; sz < REGION_SIDELENGTH_SEGMENTS; sz++) {
+            for (int32_t sx = 0; sx < REGION_SIDELENGTH_SEGMENTS; sx++) {
+                for (int32_t sz = 0; sz < REGION_SIDELENGTH_SEGMENTS; sz++) {
                     if (!cache.get(sx, sz, rx, rz)) continue;
 
                     if (!hasFirst) {
@@ -166,8 +166,8 @@ namespace zvcr {
                     lastSegmentCoords = RegionCoordinates{sx, sz};
                 }
             }
-            for (int sx = 0; sx < REGION_SIDELENGTH_SEGMENTS; sx++) {
-                for (int sz = 0; sz < REGION_SIDELENGTH_SEGMENTS; sz++) {
+            for (int32_t sx = 0; sx < REGION_SIDELENGTH_SEGMENTS; sx++) {
+                for (int32_t sz = 0; sz < REGION_SIDELENGTH_SEGMENTS; sz++) {
                     const auto last = sx == lastSegmentCoords.rx && sz == lastSegmentCoords.rz;
                     const auto first = sx == firstSegmentCoords.rx && sz == firstSegmentCoords.rz;
                     const auto order = static_cast<ScannedOrder>(last << 1 | first);
@@ -178,8 +178,8 @@ namespace zvcr {
         }
 
     private:
-        auto applyScanFunction(ScannedOrder order, int sx, int sz, int rx, int rz, const SegmentScanFunction &scanFunction) -> void;
-        auto applyScanFunction(ScannedOrder order, int sx, int sz, int rx, int rz, const AdjScanFunction &scanFunction) -> void;
+        auto applyScanFunction(ScannedOrder order, int32_t sx, int32_t sz, int32_t rx, int32_t rz, const SegmentScanFunction &scanFunction) -> void;
+        auto applyScanFunction(ScannedOrder order, int32_t sx, int32_t sz, int32_t rx, int32_t rz, const AdjScanFunction &scanFunction) -> void;
     };
 
 }

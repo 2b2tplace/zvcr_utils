@@ -191,7 +191,7 @@ namespace zvcr {
         auto ctx = ScanningContext{parameters};
         auto progress = Progress{};
         auto progressWatch = watchProgress(cli.logger, progress);
-        ctx.scan(sources, [&](const ScannedOrder order, const int sx, const int sz, const int rx, const int rz,
+        ctx.scan(sources, [&](const ScannedOrder order, const int32_t sx, const int32_t sz, const int32_t rx, const int32_t rz,
                           const SharedSegment &segment, const AdjacentSegments &adj) {
             if (const auto result = renderer.renderSegment(order, sx, sz, rx, rz, segment, adj); !result)
                 cli.log<mc::ERROR>("Failed to save some tile images: {}", result.error());

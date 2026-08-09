@@ -17,7 +17,7 @@ namespace zvcr {
         return impl->operator==(*other.impl);
     }
 
-    RegionRectIterator::RegionRectIterator(const Rect &scanRect, const int rx, const int rz):
+    RegionRectIterator::RegionRectIterator(const Rect &scanRect, const int32_t rx, const int32_t rz):
         scanRect(scanRect), rx(rx), rz(rz), isEnd(false) {}
 
     auto RegionRectIterator::operator*() const -> RegionCoordinates {

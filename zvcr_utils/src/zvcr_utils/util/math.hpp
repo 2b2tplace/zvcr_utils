@@ -7,13 +7,13 @@
 namespace zvcr {
 
     [[nodiscard]]
-    auto floorDiv(int a, int b) -> int;
+    auto floorDiv(int32_t a, int32_t b) -> int32_t;
 
     [[nodiscard]]
-    int roundToEven(double x);
+    auto roundToEven(double x) -> int32_t;
 
     [[nodiscard]]
-    auto mod(int a, int b) -> int;
+    auto mod(int32_t a, int32_t b) -> int32_t;
 
     void hashCombine(size_t &seed, size_t value);
 

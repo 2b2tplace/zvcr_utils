@@ -3,15 +3,15 @@
 #include <zvcr_utils/util/math.hpp>
 
 namespace zvcr {
-    auto getSegmentID(const int absX, const int absZ) -> SegmentID {
+    auto getSegmentID(const int32_t absX, const int32_t absZ) -> SegmentID {
         return static_cast<int64_t>(absZ) << 32 | static_cast<int64_t>(absX) & 0xFFFFFFFF;
     }
 
-    auto getAbsoluteSegmentCoordinate(const int sc, const int rc) -> int {
-        return rc * static_cast<int>(REGION_SIDELENGTH_SEGMENTS) + sc;
+    auto getAbsoluteSegmentCoordinate(const int32_t sc, const int32_t rc) -> int32_t {
+        return rc * static_cast<int32_t>(REGION_SIDELENGTH_SEGMENTS) + sc;
     }
 
-    auto getSegmentID(const int sx, const int sz, const int rx, const int rz) -> SegmentID {
+    auto getSegmentID(const int32_t sx, const int32_t sz, const int32_t rx, const int32_t rz) -> SegmentID {
         return getSegmentID(getAbsoluteSegmentCoordinate(sx, rx), getAbsoluteSegmentCoordinate(sz, rz));
     }
 
@@ -81,7 +81,7 @@ namespace zvcr {
         return *unpackedHeightmaps.at(index);
     }
 
-    auto ScanningParameters::getLocation(const int rx, const int rz) const -> RegionLocation {
+    auto ScanningParameters::getLocation(const int32_t rx, const int32_t rz) const -> RegionLocation {
         return RegionLocation { rx, rz, dimensionType };
     }
 
@@ -92,7 +92,7 @@ namespace zvcr {
         return *segment;
     }
 
-    auto ScanningCache::CachedRegion::put(const int rx, const int rz, const time_t epoch) -> void {
+    auto ScanningCache::CachedRegion::put(const int32_t rx, const int32_t rz, const time_t epoch) -> void {
         segmentCache.reserve(SEGMENTS_PER_REGION);
         for (uint8_t sz = 0; sz < REGION_SIDELENGTH_SEGMENTS; sz++) {
             for (uint8_t sx = 0; sx < REGION_SIDELENGTH_SEGMENTS; sx++) {
@@ -112,7 +112,7 @@ namespace zvcr {
         }
     }
 
-    auto ScanningCache::load(const int rx, const int rz) -> std::shared_ptr<CachedRegion> {
+    auto ScanningCache::load(const int32_t rx, const int32_t rz) -> std::shared_ptr<CachedRegion> {
         const auto location = parameters.getLocation(rx, rz);
         const auto regionID = location.toRegionID();
 
@@ -152,11 +152,11 @@ namespace zvcr {
         return get(regionID, segmentID);
     }
 
-    auto ScanningCache::get(const int sx, const int sz, const int rx, const int rz) -> SharedSegment {
+    auto ScanningCache::get(const int32_t sx, const int32_t sz, const int32_t rx, const int32_t rz) -> SharedSegment {
         return get(getSegmentID(sx, sz, rx, rz));
     }
 
-    auto ScanningCache::supply(const int sx, const int sz, const int rx, const int rz) -> SegmentSupplier {
+    auto ScanningCache::supply(const int32_t sx, const int32_t sz, const int32_t rx, const int32_t rz) -> SegmentSupplier {
         return SegmentSupplier{[=, this] {
             return get(sx, sz, rx, rz);
         }};
