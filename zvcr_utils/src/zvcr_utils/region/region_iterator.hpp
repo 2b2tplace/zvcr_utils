@@ -8,8 +8,8 @@
 namespace zvcr {
 
     struct RegionCoordinates {
-        int rx;
-        int rz;
+        int32_t rx;
+        int32_t rz;
 
         auto operator==(const RegionCoordinates& other) const noexcept -> bool {
             return rx == other.rx && rz == other.rz;
@@ -21,18 +21,18 @@ namespace zvcr {
     };
 
     struct Rect {
-        int minX;
-        int minZ;
-        int maxX;
-        int maxZ;
+        int32_t minX;
+        int32_t minZ;
+        int32_t maxX;
+        int32_t maxZ;
 
         [[nodiscard]]
-        auto width() const -> int {
+        auto width() const -> int32_t {
             return maxX - minX;
         }
 
         [[nodiscard]]
-        auto height() const -> int {
+        auto height() const -> int32_t {
             return maxZ - minZ;
         }
 
