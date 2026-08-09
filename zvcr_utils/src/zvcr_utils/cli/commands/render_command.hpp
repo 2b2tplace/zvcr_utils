@@ -34,8 +34,6 @@ namespace zvcr {
             .variadic = true
         }});
         RegionSourceArgument inputsArg = argument(RegionSourceArgument::create());
-
-        // TODO add other zoom levels after rendering base tiles
         RangeArgument zoomLevelsArg = argument(RangeArgument{{
             .name = "zoom-levels",
             .defaultValue = Range{0, 10},

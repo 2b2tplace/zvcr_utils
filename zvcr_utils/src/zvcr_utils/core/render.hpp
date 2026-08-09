@@ -217,13 +217,13 @@ namespace zvcr {
     auto yLevel(RenderLayer layer, const SegmentCache &segment, uint8_t x, uint8_t z,
                 bool excludeLiquids, bool excludeGlass) -> uint16_t;
 
-    auto yLevel(RenderLayer layer, const AdjacentSegments &adj, int x, int z,
+    auto yLevel(RenderLayer layer, const AdjacentSegments &adj, int32_t x, int32_t z,
                 bool excludeLiquids, bool excludeGlass,
                 uint16_t defaultHeight) -> uint16_t;
 
     auto sampleNeighborHeightBilinear(const AdjacentSegments &adj, const TopDownRenderSettings &settings,
                                       RenderLayer layer, bool excludeLiquids, bool excludeGlass,
-                                      int x, int z,
+                                      int32_t x, int32_t z,
                                       SegmentAtom defaultHeight) -> float;
 
     enum class BiomeBlockCategory {
@@ -239,15 +239,83 @@ namespace zvcr {
                            BiomeBlockCategory category, uint8_t blendRadius,
                            RenderLayer layer, bool excludeLiquids, bool excludeGlass,
                            int16_t minY, uint16_t currentHeight,
-                           int x, int z,
+                           int32_t x, int32_t z,
                            RGBA &out) -> void;
+
+    inline constexpr auto REGION_SIDELENGTH_BLOCKS = REGION_SIDELENGTH_SEGMENTS * SEGMENT_SIDELENGTH_BLOCKS;
+
+    [[nodiscard]]
+    auto tileFileName(int32_t rx, int32_t rz) -> std::string;
+
+    template<RenderModeType Mode>
+    auto modeDirectory(const Mode &mode, const fs::path &parentDirectory,
+                       const DimensionType dimensionType,
+                       const size_t zoomLevel) -> fs::path {
+        const auto modeName = zvcr::renderModeName(mode);
+        const auto dimension = dimensionName(dimensionType);
+
+        return parentDirectory / modeName / dimension / std::to_string(zoomLevel);
+    }
+
+    [[nodiscard]]
+    auto tilesDirectory(const fs::path &modeDirectory, int32_t rx, int32_t rz) -> fs::path;
+
+    template<RenderModeType Mode>
+    auto tilesDirectory(const Mode &mode, const fs::path &parentDirectory,
+                        const int32_t rx, const int32_t rz,
+                        const DimensionType dimensionType,
+                        const size_t zoomLevel) -> fs::path {
+        return tilesDirectory(modeDirectory(mode, parentDirectory, dimensionType, zoomLevel), rx, rz);
+    }
+
+    template<RenderModeType Mode>
+    auto tilesDirectory(const Mode &mode, const fs::path &parentDirectory,
+                        const RegionLocation &location,
+                        const size_t zoomLevel) -> fs::path {
+        return tilesDirectory(mode, parentDirectory, location.rx, location.rz, location.dimensionType, zoomLevel);
+    }
+
+    [[nodiscard]]
+    auto tileFilepath(const fs::path &modeDirectory, int32_t rx, int32_t rz) -> fs::path;
+
+    template<RenderModeType Mode>
+    [[nodiscard]]
+    auto saveTileImage(const RenderContext<Mode> &context, const fs::path &parentDirectory,
+                       const int32_t rx, const int32_t rz, const DimensionType dimensionType,
+                       const size_t zoomLevel, const ImageFormat &imageFormat) -> ErrorMessage {
+        const auto directory = tilesDirectory(context.mode, parentDirectory, rx, rz, dimensionType, zoomLevel);
+        const auto filename = tileFileName(rx, rz);
+        fs::create_directories(directory);
+
+        return context.image.save(imageFormat, directory / filename);
+    }
+
+    template<RenderModeType Mode>
+    [[nodiscard]]
+    auto saveTileImage(const RenderContext<Mode> &context, const fs::path &parentDirectory,
+                       const RegionLocation &location, const ImageFormat &imageFormat) -> ErrorMessage {
+        return saveTileImage(context, parentDirectory, location.rx, location.rz, location.dimensionType, imageFormat);
+    }
+
+    [[nodiscard]]
+    auto emptyTileImage() -> AsyncImageBuffer;
+
+    [[nodiscard]]
+    auto readTileImage(fs::path path, bool *exists) -> AsyncImageBuffer;
+
+    template<RenderModeType Mode>
+    [[nodiscard]]
+    auto readTileImage(const Mode &mode, const fs::path &parentDirectory,
+                       const RegionLocation &location, const size_t zoomLevel,
+                       bool *exists) -> AsyncImageBuffer {
+        return readTileImage(tilesDirectory(mode, parentDirectory, location, zoomLevel) / tileFileName(location.rx, location.rz), exists);
+    }
 
     class Renderer {
         template<RenderModeType Mode>
         using ContextMap = absl::flat_hash_map<RegionID, std::vector<RenderContext<Mode>>>;
 
     public:
-        static constexpr auto regionSidelength = REGION_SIDELENGTH_SEGMENTS * SEGMENT_SIDELENGTH_BLOCKS;
 
         explicit Renderer(const Rect &rect, bool tilingMode, DimensionType dimensionType,
                           fs::path outputDirectory, std::vector<RenderMode> renderModes,
@@ -263,8 +331,8 @@ namespace zvcr {
                            ImageFormat imageFormat = formats::PNG{}) -> ResultMessage<Renderer>;
 
         [[nodiscard]]
-        auto renderSegment(ScannedOrder order, int sx, int sz,
-                           int rx, int rz,
+        auto renderSegment(ScannedOrder order, int32_t sx, int32_t sz,
+                           int32_t rx, int32_t rz,
                            const SharedSegment &segment, const AdjacentSegments &adj) -> ErrorMessage;
 
         [[nodiscard]]
@@ -273,16 +341,7 @@ namespace zvcr {
         template<RenderModeType Mode>
         [[nodiscard]]
         auto saveTileImage(const RenderContext<Mode> &context, const int32_t rx, const int32_t rz) -> ErrorMessage {
-            const auto mode = zvcr::renderModeName(context.mode);
-            const auto dimension = dimensionName(dimensionType);
-            const auto sectorX = std::to_string(floorDivSector(rx));
-            const auto sectorZ = std::to_string(floorDivSector(rz));
-
-            const auto tilesDirectory = outputDirectory / mode / dimension / "0" / sectorX / sectorZ;
-            const auto filename = fmt::format("t.{}.{}.x", rx, rz);
-            fs::create_directories(tilesDirectory);
-
-            return context.image.save(imageFormat, tilesDirectory / filename);
+            return zvcr::saveTileImage(context, outputDirectory, rx, rz, dimensionType, 0, imageFormat);
         }
 
         template<RenderModeType Mode>
@@ -315,6 +374,9 @@ namespace zvcr {
         [[nodiscard]]
         auto save(int32_t rx, int32_t rz) -> ErrorMessage;
 
+        [[nodiscard]]
+        auto modes() const -> const std::vector<RenderMode>&;
+
     private:
         Rect rect;
         std::vector<RenderMode> renderModes;
@@ -330,4 +392,36 @@ namespace zvcr {
     public:
         fs::path outputDirectory;
     };
+
+    template<RenderModeType Mode>
+    [[nodiscard]]
+    auto mergeTilesDownscale(const Mode &mode, const int32_t rx, const int32_t rz,
+                             const DimensionType dimensionType, const size_t zoomLevel,
+                             const fs::path &parentDirectory, const ImageFormat &imageFormat,
+                             Progress &progress) -> ErrorMessage {
+        if (zoomLevel <= 0) return ERR("Zoom level must be strictly greater than zero");
+        bool existsTL{}, existsTR{}, existsBL{}, existsBR{};
+
+        const auto previousDirectory = modeDirectory(mode, parentDirectory, dimensionType, zoomLevel - 1);
+
+        const auto tileTL = readTileImage(tileFilepath(previousDirectory, rx, rz), &existsTL);
+        const auto tileTR = readTileImage(tileFilepath(previousDirectory, rx + 1, rz), &existsTR);
+        const auto tileBL = readTileImage(tileFilepath(previousDirectory, rx, rz + 1), &existsBL);
+        const auto tileBR = readTileImage(tileFilepath(previousDirectory, rx + 1, rz + 1), &existsBR);
+
+        if (!existsTL && !existsTR && !existsBL && !existsBR) {
+            progress.increment();
+            return {};
+        }
+        auto into = RenderContext<Mode>{mode, emptyTileImage()};
+        mergeTilesDownscale(into.image, tileTL, tileTR, tileBL, tileBR);
+        TRY(saveTileImage(into, parentDirectory, rx / 2, rz / 2, dimensionType, zoomLevel, imageFormat));
+        progress.increment();
+        return {};
+    }
+
+    auto mergeTilesDownscale(AsyncImageBuffer &into,
+                             const AsyncImageBuffer &tileTL, const AsyncImageBuffer &tileTR,
+                             const AsyncImageBuffer &tileBL, const AsyncImageBuffer &tileBR) -> void;
+
 }

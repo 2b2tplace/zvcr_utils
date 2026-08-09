@@ -282,7 +282,7 @@ namespace zvcr {
         std::unreachable();
     }
 
-    auto yLevel(const RenderLayer layer, const AdjacentSegments &adj, int x, int z, const bool excludeLiquids,
+    auto yLevel(const RenderLayer layer, const AdjacentSegments &adj, int32_t x, int32_t z, const bool excludeLiquids,
                 const bool excludeGlass, const uint16_t defaultHeight) -> uint16_t {
         const auto segment = getAdjacentSegmentOpt(adj, &x, &z, SIDELENGTH);
         if (!segment) return defaultHeight;
@@ -291,7 +291,7 @@ namespace zvcr {
     }
 
     auto sampleNeighborHeightBilinear(const AdjacentSegments &adj, const TopDownRenderSettings &settings,
-                                      const RenderLayer layer, const bool excludeLiquids, const bool excludeGlass, const int x, const int z,
+                                      const RenderLayer layer, const bool excludeLiquids, const bool excludeGlass, const int32_t x, const int32_t z,
                                       const SegmentAtom defaultHeight) -> float {
         const auto x0 = settings.lightBlockOffsetX() + x;
         const auto z0 = settings.lightBlockOffsetZ() + z;
@@ -344,7 +344,7 @@ namespace zvcr {
     auto blendedBiomeColor(const RegistryWrapper &registry, const AdjacentSegments &adj,
                            const BiomeBlockCategory category, const uint8_t blendRadius, const RenderLayer layer,
                            const bool excludeLiquids, const bool excludeGlass, const int16_t minY, const uint16_t currentHeight,
-                           const int x, const int z, RGBA &out) -> void {
+                           const int32_t x, const int32_t z, RGBA &out) -> void {
         uint rsum{}, gsum{}, bsum{}, total{};
         const auto &mc = registry.mc;
 
@@ -385,6 +385,35 @@ namespace zvcr {
         };
     }
 
+    auto tileFileName(const int32_t rx, const int32_t rz) -> std::string {
+        return fmt::format("t.{}.{}.x", rx, rz);
+    }
+
+    auto tilesDirectory(const fs::path &modeDirectory, const int32_t rx, const int32_t rz) -> fs::path {
+        const auto sectorX = std::to_string(floorDivSector(rx));
+        const auto sectorZ = std::to_string(floorDivSector(rz));
+
+        return modeDirectory / sectorX / sectorZ;
+    }
+
+    auto tileFilepath(const fs::path &modeDirectory, const int32_t rx, const int32_t rz) -> fs::path {
+        return tilesDirectory(modeDirectory, rx, rz) / tileFileName(rx, rz);
+    }
+
+    auto emptyTileImage() -> AsyncImageBuffer {
+        return AsyncImageBuffer{REGION_SIDELENGTH_BLOCKS, REGION_SIDELENGTH_BLOCKS};
+    }
+
+    auto readTileImage(fs::path path, bool *exists) -> AsyncImageBuffer {
+        if (const auto result = AsyncImageBuffer::loadPNG(path.replace_extension("png"))) {
+            if (exists) *exists = true;
+            return *result;
+        }
+        const auto result = AsyncImageBuffer::loadWebP(path.replace_extension("webp"));
+        if (exists) *exists = result.has_value();
+        return result.value_or(emptyTileImage());
+    }
+
     Renderer::Renderer(const Rect &rect, const bool tilingMode, const DimensionType dimensionType,
                        fs::path outputDirectory, std::vector<RenderMode> renderModes,
                        const ImageFormat imageFormat):
@@ -392,8 +421,8 @@ namespace zvcr {
         imageFormat(imageFormat), dimensionType(dimensionType), outputDirectory(std::move(outputDirectory)) {
         if (tilingMode) return;
 
-        const auto width = regionSidelength * (rect.maxX - rect.minX);
-        const auto height = regionSidelength * (rect.maxZ - rect.minZ);
+        const auto width = REGION_SIDELENGTH_BLOCKS * (rect.maxX - rect.minX);
+        const auto height = REGION_SIDELENGTH_BLOCKS * (rect.maxZ - rect.minZ);
 
         topDownCtx[0] = filteredRenderContexts<TopDownRenderMode>(this->renderModes, width, height);
         newChunksCtx[0] = filteredRenderContexts<NewChunksRenderMode>(this->renderModes, width, height);
@@ -409,30 +438,30 @@ namespace zvcr {
                           fs::path outputDirectory, std::vector<RenderMode> renderModes,
                           const ImageFormat imageFormat) -> ResultMessage<Renderer> {
         if (!std::holds_alternative<formats::PNG>(imageFormat)) {
-            if (const auto width = rect.width() * regionSidelength; width > WEBP_MAX_DIMENSION)
+            if (const auto width = rect.width() * REGION_SIDELENGTH_BLOCKS; width > WEBP_MAX_DIMENSION)
                 return ERR(fmt::format("WebP format does not support images larger than {} pixels wide. Width was {}",
                     WEBP_MAX_DIMENSION, width));
 
-            if (const auto height = rect.height() * regionSidelength; height > WEBP_MAX_DIMENSION)
+            if (const auto height = rect.height() * REGION_SIDELENGTH_BLOCKS; height > WEBP_MAX_DIMENSION)
                 return ERR(fmt::format("WebP format does not support images larger than {} pixels wide. Height was {}",
                     WEBP_MAX_DIMENSION, height));
         }
         try {
             return Renderer{rect, false, dimensionType, std::move(outputDirectory), std::move(renderModes), imageFormat};
         } catch (const std::bad_alloc&) {
-            const auto width = rect.width() * regionSidelength;
-            const auto height = rect.height() * regionSidelength;
+            const auto width = rect.width() * REGION_SIDELENGTH_BLOCKS;
+            const auto height = rect.height() * REGION_SIDELENGTH_BLOCKS;
             const auto bytes = static_cast<size_t>(width) * height * 4;
             return ERR(fmt::format("Failed to allocate memory for a {}x{} image ({} bytes)", width, height, bytes));
         }
     }
 
-    auto Renderer::renderSegment(const ScannedOrder order, const int sx, const int sz,
-                                 const int rx, const int rz,
+    auto Renderer::renderSegment(const ScannedOrder order, const int32_t sx, const int32_t sz,
+                                 const int32_t rx, const int32_t rz,
                                  const SharedSegment &segment, const AdjacentSegments &adj) -> ErrorMessage {
         const auto key = tilingMode ? RegionLocation{rx, rz, dimensionType}.toRegionID() : 0UL;
-        const auto baseOffsetX = tilingMode ? 0 : regionSidelength * (rx - rect.minX);
-        const auto baseOffsetY = tilingMode ? 0 : regionSidelength * (rz - rect.minZ);
+        const auto baseOffsetX = tilingMode ? 0 : REGION_SIDELENGTH_BLOCKS * (rx - rect.minX);
+        const auto baseOffsetY = tilingMode ? 0 : REGION_SIDELENGTH_BLOCKS * (rz - rect.minZ);
 
         const auto &registry = getRegistryWrapper(segment->protocolVersion);
         const auto minY = static_cast<int16_t>(dimensionMinSectionY(segment->dimensionType) * static_cast<int>(SIDELENGTH));
@@ -446,9 +475,9 @@ namespace zvcr {
         {
             std::lock_guard lock(*contextMutex);
             if (tilingMode && isFirst(order)) {
-                topDownCtx[key] = filteredRenderContexts<TopDownRenderMode>(renderModes, regionSidelength, regionSidelength);
-                newChunksCtx[key] = filteredRenderContexts<NewChunksRenderMode>(renderModes, regionSidelength, regionSidelength);
-                heightmapCtx[key] = filteredRenderContexts<HeightmapRenderMode>(renderModes, regionSidelength, regionSidelength);
+                topDownCtx[key] = filteredRenderContexts<TopDownRenderMode>(renderModes, REGION_SIDELENGTH_BLOCKS, REGION_SIDELENGTH_BLOCKS);
+                newChunksCtx[key] = filteredRenderContexts<NewChunksRenderMode>(renderModes, REGION_SIDELENGTH_BLOCKS, REGION_SIDELENGTH_BLOCKS);
+                heightmapCtx[key] = filteredRenderContexts<HeightmapRenderMode>(renderModes, REGION_SIDELENGTH_BLOCKS, REGION_SIDELENGTH_BLOCKS);
             }
             topDown = &topDownCtx.at(key);
             heightmap = &heightmapCtx.at(key);
@@ -573,4 +602,44 @@ namespace zvcr {
         TRY(save(newChunksCtx, rx, rz));
         return {};
     }
+
+    auto Renderer::modes() const -> const std::vector<RenderMode>& {
+        return renderModes;
+    }
+
+
+    auto mergeTilesDownscale(AsyncImageBuffer &into,
+                             const AsyncImageBuffer &tileTL, const AsyncImageBuffer &tileTR,
+                             const AsyncImageBuffer &tileBL, const AsyncImageBuffer &tileBR) -> void {
+        const auto w = into.width();
+        const auto h = into.height();
+        const auto hw = w / 2;
+        const auto hh = h / 2;
+
+        for (size_t y = 0; y < hh; ++y) {
+            for (size_t x = 0; x < hw; ++x) {
+                const auto c = tileTL.bilinearSample(2 * x, 2 * y);
+                into.setPixel(x, y, c);
+            }
+        }
+        for (size_t y = hh; y < h; ++y) {
+            for (size_t x = 0; x < hw; ++x) {
+                const auto c = tileBL.bilinearSample(2 * x, 2 * (y - hh));
+                into.setPixel(x, y, c);
+            }
+        }
+        for (size_t y = 0; y < hh; ++y) {
+            for (size_t x = hw; x < w; ++x) {
+                const auto c = tileTR.bilinearSample(2 * (x - hw), 2 * y);
+                into.setPixel(x, y, c);
+            }
+        }
+        for (size_t y = hh; y < h; ++y) {
+            for (size_t x = hw; x < w; ++x) {
+                const auto c = tileBR.bilinearSample(2 * (x - hw), 2 * (y - hh));
+                into.setPixel(x, y, c);
+            }
+        }
+    }
+
 }

@@ -4,6 +4,8 @@
 #include <zvcr_utils/core/render.hpp>
 #include <zvcr/io/file_type.hpp>
 
+#include "../../../../../cmake-build-debug/_deps/fmt-src/include/fmt/ranges.h"
+
 namespace zvcr {
 
     auto createRenderer(const bool tilingMode, const DimensionType dimensionType,
@@ -51,7 +53,7 @@ namespace zvcr {
         const auto threads = TRY(threadsArg.get(args));
         const auto epoch = TRY(epochArg.get(args));
         const auto tilingMode = TRY(tilingModeArg.get(args));
-        const auto zoomLevels = TRY(zoomLevelsArg.parseAll(args));
+        const auto zoomLevels = TRY(zoomLevelsArg.parseValues(args));
         const auto lossyWebP = TRY(lossyWebpArg.get(args));
         const auto webp = lossyWebP
                         ? ImageFormat{formats::LossyWebP{TRY(webpQualityArg.get(args))}}
@@ -74,6 +76,11 @@ namespace zvcr {
             tilingMode ? "tiled images" : "single render", outPath.string());
 
         cli.log<mc::INFO>("Using {} threads to render {} region files", threads, sources.size());
+        if (tilingMode) {
+            if (zoomLevels.empty()) return ERR("No zoom levels selected for tiling mode.");
+
+            cli.log<mc::INFO>("Rendering {} zoom levels: {}", zoomLevels.size(), fmt::join(zoomLevels, ", "));
+        }
 
         TopDownRenderSettings settings{};
         settings.enableBiomeBlendingFoliage(TRY(biomeBlendingFoliageArg.get(args)))
@@ -190,20 +197,68 @@ namespace zvcr {
         };
         auto ctx = ScanningContext{parameters};
         auto progress = Progress{};
-        auto progressWatch = watchProgress(cli.logger, progress);
-        ctx.scan(sources, [&](const ScannedOrder order, const int32_t sx, const int32_t sz, const int32_t rx, const int32_t rz,
-                          const SharedSegment &segment, const AdjacentSegments &adj) {
-            if (const auto result = renderer.renderSegment(order, sx, sz, rx, rz, segment, adj); !result)
-                cli.log<mc::ERROR>("Failed to save some tile images: {}", result.error());
-        }, &progress);
-        progressWatch.join();
-
-        if (!tilingMode)
+        if (!tilingMode || zoomLevels.contains(0)) {
+            auto progressWatch = watchProgress(cli.logger, progress);
+            ctx.scan(sources, [&](const ScannedOrder order, const int32_t sx, const int32_t sz, const int32_t rx, const int32_t rz,
+                              const SharedSegment &segment, const AdjacentSegments &adj) {
+                if (const auto result = renderer.renderSegment(order, sx, sz, rx, rz, segment, adj); !result)
+                    cli.log<mc::ERROR>("Failed to save some tile images: {}", result.error());
+            }, &progress);
+            progressWatch.join();
+        }
+        if (!tilingMode) {
             cli.log<mc::INFO>("Finished rendering; Saving rendered images at '{}'", fs::absolute(renderer.outputDirectory).string());
 
-        if (const auto result = renderer.save(); !result)
-            cli.log<mc::ERROR>("Failed to save images: {}", result.error());
+            if (const auto result = renderer.save(); !result)
+                cli.log<mc::ERROR>("Failed to save images: {}", result.error());
 
+            return {};
+        }
+        if (zoomLevels.empty()) return {};
+
+        for (const auto zoomLevel : zoomLevels) {
+            if (zoomLevel == 0) continue;
+            cli.log<mc::INFO>("Creating overview tiles for zoom level {}", zoomLevel);
+
+            const auto previousZoomLevel = zoomLevel - 1;
+            for (const auto &renderMode : renderer.modes()) {
+                const auto previousDirectory = std::visit([&](const auto &mode) {
+                    return modeDirectory(mode, renderer.outputDirectory, dimensionType, previousZoomLevel);
+                }, renderMode);
+                if (!fs::exists(previousDirectory) || !fs::is_directory(previousDirectory)) {
+                    cli.log<mc::WARN>("Unable to find tiles directory for zoom level {} at {}. "
+                             "Skipping {} overview tiles for this zoom level.",
+                             previousZoomLevel, previousDirectory.string(), renderModeName(renderMode, dimensionType));
+                }
+            }
+            const auto divisor = 1 << previousZoomLevel;
+
+            absl::flat_hash_set<RegionCoordinates, RegionCoordinatesHash> tiles;
+            for (const auto [rx, rz] : sources) {
+                const auto tileX = roundToEven(static_cast<double>(rx) / divisor);
+                const auto tileZ = roundToEven(static_cast<double>(rz) / divisor);
+
+                tiles.emplace(tileX, tileZ);
+            }
+            progress.current = 0;
+            progress.total = renderer.modes().size() * tiles.size();
+
+            ThreadPool pool{threads};
+            for (const auto [tileX, tileZ] : tiles) {
+                pool.enqueue([&, tileX, tileZ] {
+                    for (const auto &renderMode : renderer.modes()) {
+                        const auto result = std::visit([&](const auto &mode) {
+                            return mergeTilesDownscale(mode, tileX, tileZ, dimensionType,
+                                                       zoomLevel, renderer.outputDirectory, imageFormat, progress);
+                        }, renderMode);
+
+                        if (!result) {
+                            cli.log<mc::ERROR>("Failed to merge & downscale tile images: {}", result.error());
+                        }
+                    }
+                });
+            }
+        }
         return {};
     }
 }
