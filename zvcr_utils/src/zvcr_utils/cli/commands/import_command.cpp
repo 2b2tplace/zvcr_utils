@@ -23,6 +23,8 @@ namespace zvcr {
         if (!sourcesResult) return ERR(sourcesResult.error());
 
         const auto &sources = **sourcesResult;
+        if (sources.size() == 0) return ERR("No sources were found in the provided area / source directory.");
+
         const auto &outPath = TRY(outArg.get(args));
         const auto threads = TRY(threadsArg.get(args));
         const auto overrideEpoch = TRY(overrideEpochArg.parse(args));
