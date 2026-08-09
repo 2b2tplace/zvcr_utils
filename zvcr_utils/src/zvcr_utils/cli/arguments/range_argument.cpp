@@ -42,5 +42,18 @@ namespace zvcr {
         return result;
     }
 
+    auto RangeArgument::parseValues(const ArgumentParser &parser) const -> ResultMessage<std::set<size_t>> {
+        auto ranges = TRY(parseAll(parser));
+        if (ranges.empty() && options.defaultValue)
+            ranges = {*options.defaultValue};
+
+        std::set<size_t> result;
+        for (const auto [start, end] : ranges) {
+            for (size_t i = start; i <= end; ++i)
+                result.emplace(i);
+        }
+        return result;
+    }
+
 
 }

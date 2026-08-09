@@ -22,6 +22,9 @@ namespace zvcr {
 
         [[nodiscard]]
         auto parseAll(const ArgumentParser &parser) const -> ResultMessage<std::vector<Range>> override;
+
+        [[nodiscard]]
+        auto parseValues(const ArgumentParser &parser) const -> ResultMessage<std::set<size_t>>;
     };
 
 }
