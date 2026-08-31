@@ -228,47 +228,10 @@ namespace zvcr {
 
         for (const auto zoomLevel : zoomLevels) {
             if (zoomLevel == 0) continue;
+
             cli.log<mc::INFO>("Creating overview tiles for zoom level {}", zoomLevel);
-
-            const auto previousZoomLevel = zoomLevel - 1;
-            for (const auto &renderMode : renderer.modes()) {
-                const auto previousDirectory = std::visit([&](const auto &mode) {
-                    return modeDirectory(mode, renderer.outputDirectory, dimensionType, previousZoomLevel);
-                }, renderMode);
-                if (!fs::exists(previousDirectory) || !fs::is_directory(previousDirectory)) {
-                    cli.log<mc::WARN>("Unable to find tiles directory for zoom level {} at {}. "
-                             "Skipping {} overview tiles for this zoom level.",
-                             previousZoomLevel, previousDirectory.string(), renderModeName(renderMode, dimensionType));
-                }
-            }
-            const auto divisor = 1 << previousZoomLevel;
-
-            absl::flat_hash_set<RegionCoordinates, RegionCoordinatesHash> tiles;
-            for (const auto [rx, rz] : sources) {
-                const auto tileX = roundToEven(static_cast<double>(rx) / divisor);
-                const auto tileZ = roundToEven(static_cast<double>(rz) / divisor);
-
-                tiles.emplace(tileX, tileZ);
-            }
-            progress.current = 0;
-            progress.total = renderer.modes().size() * tiles.size();
-
-            ThreadPool pool{threads};
             auto progressWatch = watchProgress(cli.logger, progress);
-            for (const auto [tileX, tileZ] : tiles) {
-                pool.enqueue([&, tileX, tileZ] {
-                    for (const auto &renderMode : renderer.modes()) {
-                        const auto result = std::visit([&](const auto &mode) {
-                            return mergeTilesDownscale(mode, tileX, tileZ, dimensionType, zoomLevel,
-                                                       renderer.outputDirectory, imageFormat, progress);
-                        }, renderMode);
-
-                        if (!result) {
-                            cli.log<mc::ERROR>("Failed to merge & downscale tile images: {}", result.error());
-                        }
-                    }
-                });
-            }
+            renderer.renderOverviewTiles(sources, zoomLevel, threads, progress, &cli.logger);
             progressWatch.join();
         }
         return {};

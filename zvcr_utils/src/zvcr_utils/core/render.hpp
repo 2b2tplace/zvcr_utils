@@ -335,6 +335,8 @@ namespace zvcr {
                            int32_t rx, int32_t rz,
                            const SharedSegment &segment, const AdjacentSegments &adj) -> ErrorMessage;
 
+        auto renderOverviewTiles(const RegionSource &sources, size_t zoomLevel, uint threads, Progress &progress, mc::Logger *logger = nullptr) -> void;
+
         [[nodiscard]]
         auto save() -> ErrorMessage;
 
