@@ -45,6 +45,9 @@ namespace zvcr {
         static auto parseHexColorComponent(uint8_t c1, uint8_t c2) -> ResultMessage<uint8_t>;
 
         [[nodiscard]]
+        static auto parseColor(const std::string &val) -> ResultMessage<mc::RGBA>;
+
+        [[nodiscard]]
         auto mock() const -> std::string override;
 
         [[nodiscard]]
