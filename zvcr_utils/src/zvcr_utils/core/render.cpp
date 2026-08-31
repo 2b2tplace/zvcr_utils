@@ -595,17 +595,6 @@ namespace zvcr {
     auto Renderer::renderOverviewTiles(const RegionSource &sources, const size_t zoomLevel,
                                        const uint threads, Progress &progress, mc::Logger *logger) -> void {
         const auto previousZoomLevel = zoomLevel - 1;
-        for (const auto &renderMode : renderModes) {
-            const auto previousDirectory = std::visit([&](const auto &mode) {
-                return modeDirectory(mode, outputDirectory, dimensionType, previousZoomLevel);
-            }, renderMode);
-
-            if ((!fs::exists(previousDirectory) || !fs::is_directory(previousDirectory)) && logger) {
-                logger->log<mc::WARN>("Unable to find tiles directory for zoom level {} at {}. "
-                         "Skipping {} overview tiles for this zoom level.",
-                         previousZoomLevel, previousDirectory.string(), renderModeName(renderMode, dimensionType));
-            }
-        }
         const auto divisor = 1 << previousZoomLevel;
 
         absl::flat_hash_set<RegionCoordinates, RegionCoordinatesHash> tiles;

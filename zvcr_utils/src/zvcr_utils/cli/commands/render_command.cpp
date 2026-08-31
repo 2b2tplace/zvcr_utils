@@ -229,6 +229,18 @@ namespace zvcr {
         for (const auto zoomLevel : zoomLevels) {
             if (zoomLevel == 0) continue;
 
+            const auto previousZoomLevel = zoomLevel - 1;
+            for (const auto &renderMode : renderModes) {
+                const auto previousDirectory = std::visit([&](const auto &mode) {
+                    return modeDirectory(mode, renderer.outputDirectory, dimensionType, previousZoomLevel);
+                }, renderMode);
+
+                if (!fs::exists(previousDirectory) || !fs::is_directory(previousDirectory)) {
+                    cli.log<mc::WARN>("Unable to find tiles directory for zoom level {} at {}. "
+                             "Skipping {} overview tiles for this zoom level.",
+                             previousZoomLevel, previousDirectory.string(), renderModeName(renderMode, dimensionType));
+                }
+            }
             cli.log<mc::INFO>("Creating overview tiles for zoom level {}", zoomLevel);
             auto progressWatch = watchProgress(cli.logger, progress);
             renderer.renderOverviewTiles(sources, zoomLevel, threads, progress, &cli.logger);
