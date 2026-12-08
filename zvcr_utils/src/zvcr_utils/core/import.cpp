@@ -7,7 +7,7 @@ namespace zvcr {
                            const mc::NbtFile &chunkNBT, const time_t timestamp) -> ResultMessage<std::shared_ptr<Segment>> {
         auto status = chunkNBT.read<std::string>("Status");
         mc::stripMinecraftNamespace(&status);
-        if (status != "full") return nullptr;
+        if (status != "full" && status != "spawn" && status != "light") return nullptr;
 
         const auto chunk = mc::anvil::Chunk::readSections(chunkNBT, registry);
         if (!chunk) return nullptr;
