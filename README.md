@@ -140,7 +140,11 @@ variadic parameters are denoted with `[...]`: `-parameters=values[...]` (example
 This project is written in C++23 and uses CMake.
 
 ### Dependencies
-- [Boost Iostreams](https://www.boost.org/library/latest/iostreams/)
+On Debian-based Linux distributions:
+```sh
+sudo apt update
+sudo apt install build-essential cmake git pkg-config libpng-dev libwebp-dev libssl-dev libfmt-dev
+```
 
 ### Clone & Build
 ```sh
