@@ -3,8 +3,8 @@
 #include <zvcr_utils/util/registry_wrapper.hpp>
 #include <zvcr_utils/core/render.hpp>
 #include <zvcr/io/file_type.hpp>
-
-#include "../../../../../cmake-build-debug/_deps/fmt-src/include/fmt/ranges.h"
+#include <fmt/format.h>
+#include <fmt/ranges.h>
 
 namespace zvcr {
 
