@@ -30,7 +30,7 @@ namespace zvcr {
                 tileEntityNBT.put("id", registry.tileEntityName(tileEntity.type));
                 tileEntityNBT.put("keepPacked", false);
                 tileEntityNBT.put<int32_t>("x", tileEntityPos.x);
-                tileEntityNBT.put<int32_t>("y", SEGMENT_SIDELENGTH_BLOCKS * minChunkY + static_cast<int32_t>(tileEntityPos.y));
+                tileEntityNBT.put<int32_t>("y", static_cast<int32_t>(SEGMENT_SIDELENGTH_BLOCKS) * minChunkY + static_cast<int32_t>(tileEntityPos.y));
                 tileEntityNBT.put<int32_t>("z", tileEntityPos.z);
 
                 std::istringstream iss(std::string{tileEntity.nbt.begin(), tileEntity.nbt.end()});
@@ -76,7 +76,9 @@ namespace zvcr {
                         availableTimestamps.emplace(timestamp);
                 }
                 mcRegion.writeChunkNbtAt(chunkPos, *chunkNBT);
-                mcRegion.chunkViewAt(chunkPos).timestamp = findNearestTimestamp(availableTimestamps, [](const auto t) { return t; }, epoch);
+                mcRegion.chunkViewAt(chunkPos).timestamp = findNearestTimestamp(availableTimestamps, [](const auto t) {
+                    return t;
+                }, epoch).value_or(epoch);
             }
         }
         return mcRegion;
