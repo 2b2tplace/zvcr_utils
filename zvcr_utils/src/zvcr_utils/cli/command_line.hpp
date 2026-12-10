@@ -8,7 +8,7 @@
 namespace zvcr {
 
     inline constexpr std::string_view COMMAND = "zvcr";
-    inline constexpr std::string_view VERSION = "0.0.0.0";
+    inline constexpr std::string_view VERSION = "0.2.2.2";
 
     struct CommandLine {
         ArgumentParser parser;
