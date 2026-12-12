@@ -14,13 +14,12 @@ namespace zvcr {
 
         const auto &properties = dimensionProperties(dimensionType);
         const auto minSectionY = properties.minY / static_cast<int32_t>(SEGMENT_SIDELENGTH_BLOCKS);
-        const auto maxSectionY = minSectionY + static_cast<int32_t>(properties.height / SEGMENT_SIDELENGTH_BLOCKS);
 
         auto segment = std::make_shared<Segment>(dimensionType);
         for (const auto &section : chunk->sections) {
-            if (section.yLevel < minSectionY || section.yLevel > maxSectionY) continue;
+            const auto i = static_cast<size_t>(section.yLevel - minSectionY);
+            if (i >= segment->blockSections.sections.size() || i >= segment->biomeSections.sections.size()) continue;
 
-            const auto i = section.yLevel - minSectionY;
             IGNORE(segment->blockSections.sections[i].insertSnapshot(PackedSnapshot{
                 PackedData<SECTION_SIZE_BLOCKS>::pack(section.unpackedBlockData), timestamp
             }));
