@@ -285,9 +285,12 @@ namespace zvcr {
                        const size_t zoomLevel, const ImageFormat &imageFormat) -> ErrorMessage {
         const auto directory = tilesDirectory(context.mode, parentDirectory, rx, rz, dimensionType, zoomLevel);
         const auto filename = tileFileName(rx, rz);
-        fs::create_directories(directory);
-
-        return context.image.save(imageFormat, directory / filename);
+        try {
+            fs::create_directories(directory);
+            return context.image.save(imageFormat, directory / filename);
+        } catch (const std::exception &e) {
+            return ERR(e.what());
+        }
     }
 
     template<RenderModeType Mode>
