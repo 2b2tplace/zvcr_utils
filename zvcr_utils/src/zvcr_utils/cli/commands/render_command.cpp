@@ -241,6 +241,8 @@ namespace zvcr {
                              previousZoomLevel, previousDirectory.string(), renderModeName(renderMode, dimensionType));
                 }
             }
+            progress.total = 0;
+            progress.current = 0;
             cli.log<mc::INFO>("Creating overview tiles for zoom level {}", zoomLevel);
             auto progressWatch = watchProgress(cli.logger, progress);
             renderer.renderOverviewTiles(sources, zoomLevel, threads, progress, &cli.logger);
