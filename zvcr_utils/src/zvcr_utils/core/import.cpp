@@ -3,13 +3,13 @@
 #include <mc_cpp/anvil/anvil_chunk.hpp>
 
 namespace zvcr {
-    auto createZVCRSegment(const mc::MinecraftRegistry &registry, DimensionType dimensionType,
+    auto createZVCRSegment(const RegistryWrapper &registry, DimensionType dimensionType,
                            const mc::NbtFile &chunkNBT, const time_t timestamp) -> ResultMessage<std::shared_ptr<Segment>> {
         auto status = chunkNBT.read<std::string>("Status");
         mc::stripMinecraftNamespace(&status);
         if (status != "full" && status != "spawn" && status != "light") return nullptr;
 
-        const auto chunk = mc::anvil::Chunk::readSections(chunkNBT, registry);
+        const auto chunk = mc::anvil::Chunk::readSections(chunkNBT, registry.mc);
         if (!chunk) return nullptr;
 
         const auto &properties = dimensionProperties(dimensionType);
@@ -27,6 +27,16 @@ namespace zvcr {
                 PackedData<SECTION_SIZE_BIOMES>::pack(section.unpackedBiomeData), timestamp
             }));
         }
+        for (size_t i = 0; i < segment->sectionCount; i++) {
+            if (i >= segment->blockSections.sections.size() || i >= segment->biomeSections.sections.size()) continue;
+
+            if (auto &blockSection = segment->blockSections.sections[i]; blockSection.reverseDeltas.empty()) {
+                IGNORE(blockSection.insertSnapshot(PackedSnapshot{registry.emptyPackedZVCRBlockSection, timestamp}));
+            }
+            if (auto &biomeSection = segment->biomeSections.sections[i]; biomeSection.reverseDeltas.empty()) {
+                IGNORE(biomeSection.insertSnapshot(PackedSnapshot{registry.emptyPackedZVCRBiomeSection, timestamp}));
+            }
+        }
         std::vector<TileEntity> tileEntities;
         for (auto &tileEntityNBT : chunk->tileEntities.values) {
             if (!tileEntityNBT || tileEntityNBT->getType() != mc::NbtType::COMPOUND) continue;
@@ -42,7 +52,7 @@ namespace zvcr {
             auto *id = &compound.get<std::string>("id")->value;
             mc::stripMinecraftNamespace(id);
 
-            const auto type = registry.tileEntityId(*id);
+            const auto type = registry.mc.tileEntityId(*id);
             if (type == mc::MISSING_TILE_ENTITY_TYPE)
                 return ERR(fmt::format("Invalid tile entity: Unresolved ID '{}'", *id));
 
@@ -75,7 +85,7 @@ namespace zvcr {
         return segment;
     }
 
-    auto createZVCRRegion(const mc::MinecraftRegistry &registry, const DimensionType dimensionType,
+    auto createZVCRRegion(const RegistryWrapper &registry, const DimensionType dimensionType,
                           const mc::anvil::Region &mcRegion, Region &region,
                           const result::Option<time_t> &epochOverride) -> ErrorMessage {
         for (uint8_t x = 0; x < mc::anvil::REGION_SIDELENGTH_CHUNKS; x++) {

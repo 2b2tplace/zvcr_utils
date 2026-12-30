@@ -38,10 +38,10 @@ namespace zvcr {
             cli.log<mc::INFO>("- {}", path.string());
         }
         cli.log<mc::INFO>("Destination (zvcr): {}", outPath.string());
-        cli.log<mc::INFO>("Using {} threads to export {} region files", threads, sources.size());
+        cli.log<mc::INFO>("Using {} threads to import {} region files", threads, sources.size());
 
-        const auto t0 = std::chrono::steady_clock::now();
         const auto &registry = getRegistryWrapper(PROTOCOL_VERSION);
+        const auto t0 = std::chrono::steady_clock::now();
         {
             Progress progress{.total = sources.size()};
             auto progressWatch = watchProgress(cli.logger, progress);
@@ -66,7 +66,7 @@ namespace zvcr {
                         }
                         found = true;
                         File file{.protocolVersion = static_cast<uint16_t>(registry.mc.protocolVersion()), .dimensionType = dimensionType};
-                        if (const auto result = createZVCRRegion(registry.mc, dimensionType, region, file.region, overrideEpoch); !result) {
+                        if (const auto result = createZVCRRegion(registry, dimensionType, region, file.region, overrideEpoch); !result) {
                             cli.log<mc::ERROR>("\nFailed to import mca region file: {}", result.error());
                             continue;
                         }

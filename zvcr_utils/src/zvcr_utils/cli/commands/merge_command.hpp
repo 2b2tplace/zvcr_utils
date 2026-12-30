@@ -29,5 +29,6 @@ namespace zvcr {
         GenericArgument<uint> zstdThreadsArg = argument(zstdCompressionThreadsArgument());
         GenericArgument<size_t> threadsArg = argument(threadsArgument());
         FlagArgument backupExistingArg = argument(backupExistingArgument());
+        FilepathArgument registriesArg = argument(FilepathArgument::registries());
     };
 }

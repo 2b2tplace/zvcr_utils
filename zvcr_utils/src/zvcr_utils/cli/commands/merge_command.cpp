@@ -1,5 +1,6 @@
 #include <zvcr_utils/cli/commands/merge_command.hpp>
 #include <zvcr_utils/cli/command_line.hpp>
+#include <zvcr_utils/util/registry_wrapper.hpp>
 #include <zvcr_utils/core/merge.hpp>
 #include <zvcr_utils/util/progress.hpp>
 #include <zvcr_utils/util/thread_pool.hpp>
@@ -12,6 +13,9 @@ namespace zvcr {
 
     auto MergeCommand::execute(const CommandLine &cli) -> ErrorMessage {
         const auto &args = cli.parser;
+
+        const auto &registriesPath = TRY(registriesArg.get(args));
+        TRY(loadRegistryWrappers(registriesPath));
 
         const auto dimensionType = TRY(dimensionArg.get(args));
         const auto &sourcePaths = TRY(inArg.parseAll(args));
@@ -89,12 +93,13 @@ namespace zvcr {
                         progress.increment();
                         return;
                     }
+                    const auto &registry = getRegistryWrapper(firstProtocolVersion);
                     // merge potentially partial regions into one combined region
                     File result{.protocolVersion = firstProtocolVersion, .dimensionType = dimensionType};
                     bool mergedSegments{};
                     for (uint8_t x = 0; x < REGION_SIDELENGTH_SEGMENTS; x++) {
                         for (uint8_t z = 0; z < REGION_SIDELENGTH_SEGMENTS; z++) {
-                            mergedSegments |= mergeSegments(regionsToMerge, result.region, x, z, dimensionType);
+                            mergedSegments |= mergeSegments(regionsToMerge, result.region, registry, x, z, dimensionType);
                         }
                     }
                     if (mergedSegments)

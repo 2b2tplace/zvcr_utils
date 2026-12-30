@@ -2,7 +2,8 @@
 
 namespace zvcr {
 
-    auto mergeSegments(const std::vector<std::shared_ptr<Segment>> &sources, const DimensionType dimensionType) -> std::shared_ptr<Segment> {
+    auto mergeSegments(const std::vector<std::shared_ptr<Segment>> &sources, const RegistryWrapper &registry,
+                       const DimensionType dimensionType) -> std::shared_ptr<Segment> {
         if (sources.empty()) return nullptr;
         if (sources.size() == 1) return sources[0];
 
@@ -15,11 +16,12 @@ namespace zvcr {
             absl::btree_map<time_t, UnpackedData<SECTION_SIZE_BIOMES>> unpackedBiomeSectionSnapshots;
 
             for (const auto &segment : sources) {
+                const auto fallbackTimestamp = segment->nearestSnapshotTimestamp(0);
                 const auto &blockSection = segment->blockSections.sections[i];
                 const auto &biomeSection = segment->biomeSections.sections[i];
 
-                unpackAllSegmentSnapshots(blockSection, unpackedBlockSectionSnapshots);
-                unpackAllSegmentSnapshots(biomeSection, unpackedBiomeSectionSnapshots);
+                unpackAllSegmentSnapshots(blockSection, unpackedBlockSectionSnapshots, registry.emptyZVCRBlockSection, fallbackTimestamp);
+                unpackAllSegmentSnapshots(biomeSection, unpackedBiomeSectionSnapshots, registry.emptyZVCRBiomeSection, fallbackTimestamp);
             }
             IGNORE(insertAllSegmentSnapshots(unpackedBlockSectionSnapshots, mergedBlockSection));
             IGNORE(insertAllSegmentSnapshots(unpackedBiomeSectionSnapshots, mergedBiomeSection));
@@ -65,12 +67,12 @@ namespace zvcr {
             }
         }
         for (const auto &[timestamp, state] : segmentStateSnapshots) {
-            IGNORE(mergedSegment->info.insertSnapshot(zvcr::SegmentState{.type = state, .timestamp = timestamp}));
+            IGNORE(mergedSegment->info.insertSnapshot(SegmentState{.type = state, .timestamp = timestamp}));
         }
         return mergedSegment;
     }
 
-    auto mergeSegments(const std::vector<Region> &sources, Region &out,
+    auto mergeSegments(const std::vector<Region> &sources, Region &out, const RegistryWrapper &registry,
                        const uint8_t x, const uint8_t z, const DimensionType dimensionType) -> bool {
         std::vector<std::shared_ptr<Segment>> segments;
         segments.reserve(sources.size());
@@ -81,7 +83,7 @@ namespace zvcr {
 
             segments.push_back(segment);
         }
-        const auto segment = mergeSegments(segments, dimensionType);
+        const auto segment = mergeSegments(segments, registry, dimensionType);
         out.set(x, z, segment);
         return segment != nullptr;
     }

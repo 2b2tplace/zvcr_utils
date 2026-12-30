@@ -10,12 +10,21 @@ namespace zvcr {
         lava  = mc.blockType("lava");
 
         plains = mc.biomeType("plains");
+        the_void = mc.biomeType("the_void");
 
         for (const auto &[name, state] : mc.blocks.blockStateByName) {
             // glass, tinted glass, stained glass, glass panes
             if (name.contains("glass"))
                 glassTypes.emplace(state);
         }
+        emptyMCABlockSection.fill(air);
+        emptyMCABiomeSection.fill(the_void);
+
+        emptyZVCRBlockSection.fill(air);
+        emptyZVCRBiomeSection.fill(the_void);
+
+        emptyPackedZVCRBlockSection = PackedData<SECTION_SIZE_BLOCKS>::pack(emptyZVCRBlockSection);
+        emptyPackedZVCRBiomeSection = PackedData<SECTION_SIZE_BIOMES>::pack(emptyZVCRBiomeSection);
     }
 
     bool RegistryWrapper::isAir(const mc::BlockState state) const {
